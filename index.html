@@ -1,0 +1,2618 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Galeri Nusantara 3D: Jejak Hindu-Buddha</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Google Fonts: Cinzel (Nusantara Heritage) & Plus Jakarta Sans (Clean UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --gold-light: #fde68a;
+      --gold-main: #f59e0b;
+      --gold-dark: #b45309;
+      --bg-dark: #140e09;
+      --glass-bg: rgba(20, 14, 9, 0.78);
+      --glass-border: rgba(245, 158, 11, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: #fef3c7;
+      user-select: none;
+    }
+
+    .font-heritage {
+      font-family: 'Cinzel', serif;
+    }
+
+    /* 3D Canvas Container */
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Glassmorphism Panels */
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(253, 230, 138, 0.15);
+    }
+
+    .glass-card-light {
+      background: rgba(34, 24, 16, 0.85);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+    }
+
+    /* Gold Gradient Button */
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%);
+      color: #1c1208;
+      font-weight: 700;
+      border: 1px solid #fde68a;
+      box-shadow: 0 4px 18px rgba(245, 158, 11, 0.35);
+      transition: all 0.2s ease;
+    }
+
+    .btn-gold:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px rgba(245, 158, 11, 0.55);
+      filter: brightness(1.08);
+    }
+
+    .btn-gold:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-gold:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(0.5);
+    }
+
+    /* Control Pad Buttons */
+    .ctrl-btn {
+      background: rgba(28, 19, 12, 0.82);
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      color: #fde68a;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      transition: transform 0.1s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+      touch-action: none;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(55, 36, 18, 0.92);
+      border-color: #fbbf24;
+    }
+
+    .ctrl-btn.active-press,
+    .ctrl-btn:active {
+      background: rgba(245, 158, 11, 0.32);
+      transform: scale(0.94);
+      border-color: #fde68a;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.5);
+    }
+
+    /* Action Button Pulse when Near Artifact */
+    @keyframes pulseGold {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7), 0 4px 18px rgba(245, 158, 11, 0.5);
+      }
+      50% {
+        box-shadow: 0 0 0 10px rgba(245, 158, 11, 0), 0 4px 24px rgba(245, 158, 11, 0.8);
+      }
+    }
+
+    .action-ready {
+      animation: pulseGold 1.8s infinite;
+    }
+
+    /* Floating 3D Labels */
+    #floating-labels-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      overflow: hidden;
+    }
+
+    .artifact-label {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.15s ease;
+      will-change: left, top;
+    }
+
+    /* Custom Scrollbar for Modals */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(245, 158, 11, 0.45);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(245, 158, 11, 0.75);
+    }
+
+    /* Allow text selection inside form inputs */
+    input, textarea {
+      user-select: text;
+    }
+
+    /* Certificate Styling (Screen & Print) */
+    .certificate-paper {
+      background: radial-gradient(circle at center, #fffdf5 0%, #fbf3dc 70%, #f3e4be 100%);
+      color: #2c1c0f;
+      border: 6px double #b45309;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), inset 0 0 0 4px #f59e0b, inset 0 0 0 10px #fffdf5, inset 0 0 0 12px #d97706;
+      position: relative;
+    }
+
+    .certificate-watermark {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0.06;
+    }
+
+    /* Print Media Query: ONLY print the certificate cleanly in Landscape */
+    @media print {
+      @page {
+        size: landscape;
+        margin: 8mm;
+      }
+
+      html, body {
+        width: 100% !important;
+        height: 100% !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      /* Hide all non-certificate UI */
+      #canvas-container,
+      #floating-labels-layer,
+      #start-screen,
+      #narrative-modal,
+      #hud-layer,
+      #artifact-modal,
+      #celebration-toast,
+      .no-print {
+        display: none !important;
+      }
+
+      #certificate-modal {
+        position: static !important;
+        inset: auto !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        background: transparent !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        overflow: visible !important;
+      }
+
+      #certificate-wrapper {
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+      }
+
+      .certificate-paper {
+        width: 100% !important;
+        min-height: 182mm !important;
+        box-shadow: inset 0 0 0 4px #f59e0b, inset 0 0 0 10px #fffdf5, inset 0 0 0 12px #d97706 !important;
+        page-break-inside: avoid !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D WORLD CANVAS -->
+  <div id="canvas-container" aria-label="Dunia 3D Balai Agung Nusantara"></div>
+
+  <!-- FLOATING 3D ARTIFACT LABELS -->
+  <div id="floating-labels-layer" class="hidden"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. HALAMAN AWAL (START SCREEN) SINEMATIK                              -->
+  <!-- ===================================================================== -->
+  <div id="start-screen" class="fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-6 overflow-y-auto bg-gradient-to-b from-black/55 via-black/35 to-black/70">
+    <div class="glass-panel w-full max-w-4xl rounded-3xl p-5 sm:p-8 my-auto relative overflow-hidden">
+      <!-- Subtle decorative top gold line -->
+      <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-amber-400 to-transparent"></div>
+
+      <!-- Header Title -->
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-semibold tracking-wider uppercase mb-3">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L14.8 8.5L22 9.3L16.5 14L18.2 21L12 17.3L5.8 21L7.5 14L2 9.3L9.2 8.5L12 2Z"/></svg>
+          Eksplorasi Pembelajaran Sejarah 3D
+        </div>
+        <h1 class="font-heritage text-2xl sm:text-4xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-b from-amber-100 via-amber-300 to-amber-500 tracking-wide drop-shadow">
+          Galeri Nusantara 3D
+        </h1>
+        <p class="font-heritage text-sm sm:text-lg text-amber-200/90 mt-1 tracking-widest uppercase">
+          Jejak Peradaban Hindu-Buddha di Nusantara
+        </p>
+      </div>
+
+      <!-- Main Two-Column Content -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+        <!-- Left Column: Student Identity Form -->
+        <div class="lg:col-span-6 glass-card-light rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-amber-200 flex items-center gap-2 mb-1">
+              <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+              Identitas Penjelajah
+            </h2>
+            <p class="text-xs text-amber-100/70 mb-4">
+              Masukkan nama lengkap dan kelasmu untuk sapaan personal serta pencetakan Piagam Penjelajah Sejarah.
+            </p>
+
+            <form id="student-form" novalidate class="space-y-3.5">
+              <div>
+                <label for="input-nama" class="block text-xs font-semibold text-amber-200 mb-1.5">
+                  Nama Lengkap <span class="text-amber-400">*</span>
+                </label>
+                <input
+                  id="input-nama"
+                  type="text"
+                  maxlength="60"
+                  autocomplete="off"
+                  placeholder="Contoh: Bima Pratama"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-amber-500/35 text-amber-50 placeholder-amber-200/35 text-sm focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/30 transition"
+                />
+              </div>
+
+              <div>
+                <label for="input-kelas" class="block text-xs font-semibold text-amber-200 mb-1.5">
+                  Kelas <span class="text-amber-400">*</span>
+                </label>
+                <input
+                  id="input-kelas"
+                  type="text"
+                  maxlength="30"
+                  autocomplete="off"
+                  placeholder="Contoh: X-3 / XI IPS 2"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-amber-500/35 text-amber-50 placeholder-amber-200/35 text-sm focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/30 transition"
+                />
+              </div>
+
+              <!-- Validation Message Box -->
+              <div id="form-error" class="hidden rounded-xl bg-red-950/80 border border-red-400/60 px-3.5 py-2.5 text-xs text-red-200 flex items-start gap-2">
+                <svg class="w-4 h-4 text-red-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                <span id="form-error-text">Mohon lengkapi Nama Lengkap dan Kelas terlebih dahulu.</span>
+              </div>
+
+              <button
+                type="submit"
+                id="btn-start-game"
+                class="btn-gold w-full py-3 rounded-xl text-sm sm:text-base flex items-center justify-center gap-2 mt-2"
+              >
+                <span>Mulai Penjelajahan</span>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right Column: Instructions Summary -->
+        <div class="lg:col-span-6 glass-card-light rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-amber-200 flex items-center gap-2 mb-3">
+              <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+              Instruksi Penjelajahan
+            </h2>
+
+            <div class="space-y-3 text-xs sm:text-sm text-amber-100/85">
+              <div class="flex items-start gap-3">
+                <div class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0 text-amber-300 font-bold text-xs">
+                  WASD
+                </div>
+                <div>
+                  <p class="font-semibold text-amber-200">Gerakkan Karakter 3D</p>
+                  <p class="text-xs text-amber-100/70">Gunakan tombol <b>W/A/S/D</b>, <b>Panah</b>, atau tombol kontrol di bawah layar. Seret layar atau tekan <b>Q/R</b> untuk memutar kamera.</p>
+                </div>
+              </div>
+
+              <div class="flex items-start gap-3">
+                <div class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0 text-amber-300">
+                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l2.4 7.4h7.6l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg>
+                </div>
+                <div>
+                  <p class="font-semibold text-amber-200">Kunjungi 6 Pilar Cahaya Emas</p>
+                  <p class="text-xs text-amber-100/70">Dekati pilar cahaya emas di Balai Agung Nusantara, lalu tekan <b>E</b>, <b>Spasi</b>, atau tombol <b>Pelajari Artefak</b>.</p>
+                </div>
+              </div>
+
+              <div class="flex items-start gap-3">
+                <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0 text-emerald-300">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                </div>
+                <div>
+                  <p class="font-semibold text-amber-200">Materi Interaktif Tanpa Kuis</p>
+                  <p class="text-xs text-amber-100/70">Pelajari sejarah, fakta unik, dan warisan budaya dengan santai. Pilar akan berubah menjadi <b>hijau zamrud</b> setelah selesai.</p>
+                </div>
+              </div>
+
+              <div class="flex items-start gap-3">
+                <div class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0 text-amber-300">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/></svg>
+                </div>
+                <div>
+                  <p class="font-semibold text-amber-200">Raih Piagam Penjelajah</p>
+                  <p class="text-xs text-amber-100/70">Selesaikan seluruh 6 titik artefak untuk membuka dan mencetak <b>Piagam Penjelajah Sejarah Nusantara</b> atas namamu.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-amber-500/20 flex items-center justify-between text-[11px] text-amber-200/60">
+            <span>Balai Agung Nusantara • 6 Kerajaan Besar</span>
+            <span>Mode Eksplorasi Bebas</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. NARASI PEMBUKA PERSONAL                                            -->
+  <!-- ===================================================================== -->
+  <div id="narrative-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
+    <div class="glass-panel max-w-xl w-full rounded-3xl p-6 sm:p-8 text-center relative overflow-hidden">
+      <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-amber-400 to-transparent"></div>
+
+      <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-amber-300 shadow-lg">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>
+      </div>
+
+      <p class="text-xs uppercase tracking-widest text-amber-400 font-semibold mb-1">Balai Agung Nusantara</p>
+      <h2 id="narrative-greeting" class="font-heritage text-xl sm:text-2xl font-bold text-amber-100 mb-4">
+        Selamat Datang, Penjelajah!
+      </h2>
+
+      <p id="narrative-body" class="text-sm sm:text-base text-amber-100/85 leading-relaxed mb-6">
+        Kamu kini berdiri di tengah Balai Agung Nusantara—ruang pamer abadi yang menyimpan enam jejak gemilang peradaban Hindu-Buddha di kepulauan Indonesia, mulai dari Kerajaan Kutai di abad ke-4 hingga kejayaan Majapahit. Ikuti enam pilar cahaya emas, pelajari kisah sejarah di baliknya, dan lengkapi perjalananmu untuk meraih Piagam Penjelajah Sejarah Nusantara.
+      </p>
+
+      <button id="btn-enter-hall" class="btn-gold px-7 py-3 rounded-xl text-sm sm:text-base inline-flex items-center gap-2">
+        <span>Mulai Eksplorasi</span>
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. HUD EKSPLORASI (Badge Siswa, Misi Aktif, Minimap, Kontrol Bawah)   -->
+  <!-- ===================================================================== -->
+  <div id="hud-layer" class="fixed inset-0 z-20 pointer-events-none hidden">
+
+    <!-- TOP-LEFT: Student Identity Badge -->
+    <div class="absolute top-3 left-3 sm:top-4 sm:left-4 pointer-events-auto max-w-[62vw] sm:max-w-xs">
+      <div class="glass-panel rounded-2xl px-3.5 py-2.5 flex items-center gap-3">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-700 text-stone-950 font-heritage font-extrabold flex items-center justify-center text-base sm:text-lg shrink-0 shadow">
+          <span id="hud-avatar-initial">P</span>
+        </div>
+        <div class="min-w-0">
+          <p class="text-[10px] uppercase tracking-wider text-amber-400 font-semibold leading-none mb-0.5">Penjelajah Aktif</p>
+          <p id="hud-student-name" class="text-xs sm:text-sm font-bold text-amber-50 truncate">Nama Siswa</p>
+          <p id="hud-student-class" class="text-[11px] text-amber-200/80 truncate">Kelas</p>
+        </div>
+      </div>
+
+      <!-- Subtle Waypoint Banner (shown when student clicks an item in Mission list) -->
+      <div id="waypoint-banner" class="hidden mt-2 glass-panel rounded-xl px-3 py-1.5 text-[11px] text-amber-200 flex items-center justify-between gap-2">
+        <span class="truncate">🧭 Arah: <b id="waypoint-name" class="text-amber-300">-</b></span>
+        <button id="btn-clear-waypoint" class="text-amber-400 hover:text-amber-200 font-bold px-1" title="Hapus penanda">✕</button>
+      </div>
+    </div>
+
+    <!-- TOP-RIGHT: Panel Misi Aktif (Collapsible) -->
+    <div class="absolute top-3 right-3 sm:top-4 sm:right-4 pointer-events-auto w-64 sm:w-72">
+      <div class="glass-panel rounded-2xl overflow-hidden">
+        <!-- Mission Header -->
+        <button id="btn-toggle-mission" class="w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-amber-500/10 transition">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+            <span class="font-heritage font-bold text-xs sm:text-sm text-amber-200 tracking-wide">Misi Aktif</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="mission-count-badge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300">0/6</span>
+            <svg id="mission-chevron" class="w-4 h-4 text-amber-300 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+        </button>
+
+        <!-- Collapsible Body -->
+        <div id="mission-body" class="px-3.5 pb-3.5 pt-1 border-t border-amber-500/20">
+          <p class="text-[11px] text-amber-100/80 mb-2">
+            Jelajahi 6 titik artefak Jejak Hindu-Buddha. Klik nama artefak untuk menandai arah di minimap.
+          </p>
+
+          <!-- Progress Bar -->
+          <div class="w-full h-2 rounded-full bg-black/50 overflow-hidden border border-amber-500/25 mb-2.5">
+            <div id="mission-progress-bar" class="h-full bg-gradient-to-r from-amber-500 via-amber-300 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
+          </div>
+
+          <!-- Checklist -->
+          <ul id="mission-list" class="space-y-1 max-h-44 overflow-y-auto custom-scroll pr-1">
+            <!-- Populated by JS -->
+          </ul>
+
+          <!-- Open Certificate Button -->
+          <button
+            id="btn-open-certificate"
+            disabled
+            class="btn-gold w-full mt-3 py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span id="btn-cert-label">Selesaikan 6/6 untuk Piagam</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM-LEFT: Minimap 2D Langsung -->
+    <div class="absolute bottom-3 left-3 sm:bottom-4 sm:left-4 pointer-events-auto">
+      <div class="glass-panel rounded-2xl p-2 flex flex-col items-center">
+        <div class="w-full flex items-center justify-between px-1 mb-1">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Minimap</span>
+          <span class="text-[9px] text-amber-200/70">U ↑</span>
+        </div>
+        <canvas id="minimap-canvas" width="136" height="114" class="rounded-xl border border-amber-500/30 bg-[#1a120b] w-[112px] h-[94px] sm:w-[144px] sm:h-[120px]"></canvas>
+        <div class="flex items-center gap-2.5 mt-1.5 text-[9px] text-amber-100/75">
+          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>Belum</span>
+          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>Selesai</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM-CENTER / RIGHT: On-Screen Controls & Action Button -->
+    <div class="absolute bottom-3 right-3 sm:bottom-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 pointer-events-auto flex flex-col items-end sm:items-center gap-2">
+
+      <!-- Dynamic Action Button ("Pelajari Artefak") -->
+      <button
+        id="btn-interact"
+        disabled
+        class="px-4 sm:px-6 py-2.5 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 transition-all border border-amber-500/35 bg-stone-900/80 text-amber-200/60 shadow-lg"
+      >
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        <span id="btn-interact-text">Dekati Pilar Cahaya Emas</span>
+      </button>
+
+      <!-- Directional & Camera Control Bar -->
+      <div class="glass-panel rounded-2xl p-2 flex items-center gap-1.5 sm:gap-2">
+        <!-- Rotate Camera Left -->
+        <button data-ctrl="camLeft" class="ctrl-btn w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex flex-col items-center justify-center" title="Putar Kamera Kiri (Q)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+          <span class="text-[8px] opacity-75 leading-none mt-0.5">Q</span>
+        </button>
+
+        <div class="w-px h-7 bg-amber-500/25 mx-0.5"></div>
+
+        <!-- Move Left -->
+        <button data-ctrl="left" class="ctrl-btn w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex flex-col items-center justify-center" title="Kiri (A)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          <span class="text-[8px] opacity-75 leading-none">Kiri</span>
+        </button>
+
+        <!-- Move Forward / Backward stacked or side-by-side -->
+        <button data-ctrl="forward" class="ctrl-btn w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex flex-col items-center justify-center" title="Maju (W)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+          <span class="text-[8px] opacity-75 leading-none">Maju</span>
+        </button>
+
+        <button data-ctrl="backward" class="ctrl-btn w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex flex-col items-center justify-center" title="Mundur (S)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          <span class="text-[8px] opacity-75 leading-none">Mundur</span>
+        </button>
+
+        <!-- Move Right -->
+        <button data-ctrl="right" class="ctrl-btn w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex flex-col items-center justify-center" title="Kanan (D)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          <span class="text-[8px] opacity-75 leading-none">Kanan</span>
+        </button>
+
+        <div class="w-px h-7 bg-amber-500/25 mx-0.5"></div>
+
+        <!-- Rotate Camera Right -->
+        <button data-ctrl="camRight" class="ctrl-btn w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex flex-col items-center justify-center" title="Putar Kamera Kanan (R)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 10H11a8 8 0 00-8 8v2m18-10l-6 6m6-6l-6-6"/></svg>
+          <span class="text-[8px] opacity-75 leading-none mt-0.5">R</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 4. MODAL MATERI INTERAKTIF (TANPA KUIS)                               -->
+  <!-- ===================================================================== -->
+  <div id="artifact-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-md">
+    <div class="glass-panel w-full max-w-2xl max-h-[90vh] rounded-3xl flex flex-col overflow-hidden relative">
+      <div class="h-1.5 w-full bg-gradient-to-r from-amber-600 via-amber-300 to-amber-600"></div>
+
+      <!-- Modal Header -->
+      <div class="px-5 sm:px-7 pt-5 pb-4 border-b border-amber-500/25 flex items-start justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1.5">
+            <span id="modal-kingdom-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 border border-amber-400/40 text-amber-300">Kerajaan</span>
+            <span id="modal-era-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-stone-800/90 border border-amber-500/25 text-amber-100/80">Abad</span>
+            <span id="modal-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-200">Belum Dipelajari</span>
+          </div>
+          <h2 id="modal-artifact-title" class="font-heritage text-xl sm:text-2xl font-bold text-amber-100">
+            Nama Artefak
+          </h2>
+        </div>
+        <button id="btn-close-modal" class="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-amber-200 transition" title="Tutup">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Interactive Tabs -->
+      <div class="px-5 sm:px-7 pt-3 flex gap-2 border-b border-amber-500/20 overflow-x-auto">
+        <button data-tab="profil" class="tab-btn px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition whitespace-nowrap">
+          📜 Profil & Sejarah
+        </button>
+        <button data-tab="fakta" class="tab-btn px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition whitespace-nowrap">
+          ✨ Makna & Fakta Menarik
+        </button>
+        <button data-tab="warisan" class="tab-btn px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition whitespace-nowrap">
+          🏛️ Warisan Budaya
+        </button>
+      </div>
+
+      <!-- Scrollable Tab Content -->
+      <div id="modal-tab-content" class="px-5 sm:px-7 py-5 overflow-y-auto custom-scroll flex-1 text-sm text-amber-50/90 leading-relaxed space-y-4">
+        <!-- Dynamically injected -->
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-5 sm:px-7 py-4 border-t border-amber-500/25 bg-black/30 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <p class="text-[11px] text-amber-200/70">
+          Pelajari ketiga tab untuk pemahaman lengkap sebelum melanjutkan penjelajahan.
+        </p>
+        <button id="btn-complete-artifact" class="btn-gold w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          <span id="btn-complete-text">Tandai Selesai & Lanjutkan Eksplorasi</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 5. NOTIFIKASI PERAYAAN 6/6 SELESAI                                    -->
+  <!-- ===================================================================== -->
+  <div id="celebration-toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-40 hidden w-[92vw] max-w-md pointer-events-auto">
+    <div class="glass-panel rounded-2xl p-4 border-2 border-amber-400 shadow-2xl text-center">
+      <div class="text-2xl mb-1">🎉🏛️✨</div>
+      <h3 class="font-heritage text-base sm:text-lg font-bold text-amber-300">Seluruh 6 Artefak Berhasil Dijelajahi!</h3>
+      <p id="celebration-text" class="text-xs text-amber-100/85 mt-1 mb-3">
+        Luar biasa! Piagam Penjelajah Sejarah Nusantara atas namamu kini telah siap.
+      </p>
+      <div class="flex items-center justify-center gap-2">
+        <button id="btn-toast-cert" class="btn-gold px-4 py-2 rounded-xl text-xs">
+          Buka Piagam Penjelajah
+        </button>
+        <button id="btn-toast-close" class="px-3 py-2 rounded-xl text-xs bg-white/10 hover:bg-white/20 text-amber-100 transition">
+          Nanti Saja
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 6. PIAGAM PENJELAJAH SEJARAH NUSANTARA (PRINTABLE)                    -->
+  <!-- ===================================================================== -->
+  <div id="certificate-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md overflow-y-auto">
+    <div id="certificate-wrapper" class="w-full max-w-4xl my-auto">
+
+      <!-- Top Action Bar (Hidden on Print) -->
+      <div class="no-print flex flex-wrap items-center justify-between gap-2 mb-3">
+        <p class="text-xs sm:text-sm text-amber-200 font-semibold">
+          🏆 Piagam Penjelajah Sejarah Nusantara
+        </p>
+        <div class="flex items-center gap-2">
+          <button id="btn-print-certificate" class="btn-gold px-4 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+            <span>Cetak Piagam</span>
+          </button>
+          <button id="btn-close-certificate" class="px-4 py-2 rounded-xl text-xs sm:text-sm bg-stone-800 hover:bg-stone-700 border border-amber-500/30 text-amber-100 transition">
+            Kembali ke Galeri
+          </button>
+        </div>
+      </div>
+
+      <!-- Printable Certificate Paper -->
+      <div class="certificate-paper rounded-2xl p-6 sm:p-10 md:p-12 text-center overflow-hidden">
+
+        <!-- Subtle Surya Majapahit Watermark SVG -->
+        <div class="certificate-watermark">
+          <svg class="w-96 h-96 text-amber-800" viewBox="0 0 200 200" fill="currentColor">
+            <circle cx="100" cy="100" r="36" fill="none" stroke="currentColor" stroke-width="6"/>
+            <circle cx="100" cy="100" r="22"/>
+            <path d="M100 6 L112 54 L100 44 L88 54 Z"/>
+            <path d="M100 194 L112 146 L100 156 L88 146 Z"/>
+            <path d="M6 100 L54 88 L44 100 L54 112 Z"/>
+            <path d="M194 100 L146 88 L156 100 L146 112 Z"/>
+            <path d="M33 33 L72 60 L58 58 L60 72 Z"/>
+            <path d="M167 167 L128 140 L142 142 L140 128 Z"/>
+            <path d="M167 33 L140 72 L142 58 L128 60 Z"/>
+            <path d="M33 167 L60 128 L58 142 L72 140 Z"/>
+          </svg>
+        </div>
+
+        <!-- Corner Ornaments -->
+        <div class="absolute top-4 left-4 w-10 h-10 border-t-4 border-l-4 border-amber-700/70 rounded-tl-lg"></div>
+        <div class="absolute top-4 right-4 w-10 h-10 border-t-4 border-r-4 border-amber-700/70 rounded-tr-lg"></div>
+        <div class="absolute bottom-4 left-4 w-10 h-10 border-b-4 border-l-4 border-amber-700/70 rounded-bl-lg"></div>
+        <div class="absolute bottom-4 right-4 w-10 h-10 border-b-4 border-r-4 border-amber-700/70 rounded-br-lg"></div>
+
+        <!-- Certificate Content -->
+        <div class="relative z-10">
+          <!-- Top Emblem -->
+          <div class="flex items-center justify-center gap-3 mb-2">
+            <div class="h-0.5 w-12 sm:w-20 bg-gradient-to-r from-transparent to-amber-700"></div>
+            <svg class="w-8 h-8 text-amber-700" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2L14.5 8.2L21 9L16 13.5L17.5 20L12 16.5L6.5 20L8 13.5L3 9L9.5 8.2L12 2Z"/>
+            </svg>
+            <div class="h-0.5 w-12 sm:w-20 bg-gradient-to-l from-transparent to-amber-700"></div>
+          </div>
+
+          <p class="text-[11px] sm:text-xs font-bold tracking-[0.28em] uppercase text-amber-800">
+            Balai Agung Nusantara • Media Pembelajaran Sejarah 3D
+          </p>
+          <h2 class="font-heritage text-2xl sm:text-4xl font-extrabold text-amber-950 tracking-wider mt-1">
+            PIAGAM PENGHARGAAN
+          </h2>
+          <p class="font-heritage text-xs sm:text-base font-bold tracking-[0.2em] text-amber-700 uppercase mt-1">
+            Penjelajah Sejarah Nusantara
+          </p>
+
+          <p class="text-xs sm:text-sm text-stone-700 mt-5">
+            Dengan penuh kebanggaan, piagam ini dianugerahkan kepada:
+          </p>
+
+          <!-- Student Name & Class -->
+          <div class="my-3 py-2 px-4 inline-block border-b-2 border-amber-700/60 min-w-[60%]">
+            <h3 id="cert-student-name" class="font-heritage text-2xl sm:text-4xl font-extrabold text-stone-900 tracking-wide">
+              Nama Lengkap Siswa
+            </h3>
+            <p class="text-sm sm:text-base font-semibold text-amber-900 mt-1">
+              Kelas: <span id="cert-student-class">Kelas Siswa</span>
+            </p>
+          </div>
+
+          <p class="text-xs sm:text-sm text-stone-700 max-w-2xl mx-auto leading-relaxed mt-2">
+            Atas keberhasilan dan ketekunannya dalam menuntaskan penjelajahan interaktif seluruh <b>6 titik artefak sejarah</b> pada <b>"Galeri Nusantara 3D: Jejak Hindu-Buddha"</b>, serta mendalami warisan luhur kerajaan-kerajaan besar Nusantara:
+          </p>
+
+          <!-- 6 Kingdoms Badges -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-w-2xl mx-auto mt-4">
+            <div class="px-2.5 py-1.5 rounded-lg bg-amber-900/10 border border-amber-700/35 text-[11px] font-bold text-amber-950">✓ Kerajaan Kutai</div>
+            <div class="px-2.5 py-1.5 rounded-lg bg-amber-900/10 border border-amber-700/35 text-[11px] font-bold text-amber-950">✓ Kerajaan Tarumanegara</div>
+            <div class="px-2.5 py-1.5 rounded-lg bg-amber-900/10 border border-amber-700/35 text-[11px] font-bold text-amber-950">✓ Kerajaan Sriwijaya</div>
+            <div class="px-2.5 py-1.5 rounded-lg bg-amber-900/10 border border-amber-700/35 text-[11px] font-bold text-amber-950">✓ Wangsa Syailendra</div>
+            <div class="px-2.5 py-1.5 rounded-lg bg-amber-900/10 border border-amber-700/35 text-[11px] font-bold text-amber-950">✓ Wangsa Sanjaya</div>
+            <div class="px-2.5 py-1.5 rounded-lg bg-amber-900/10 border border-amber-700/35 text-[11px] font-bold text-amber-950">✓ Kerajaan Majapahit</div>
+          </div>
+
+          <!-- Bottom Date, Seal, and Signature -->
+          <div class="mt-6 pt-4 border-t border-amber-800/20 flex flex-col sm:flex-row items-center justify-between gap-4 max-w-2xl mx-auto">
+            <div class="text-center sm:text-left">
+              <p class="text-[11px] uppercase tracking-wider text-stone-600">Tanggal Penyelesaian</p>
+              <p id="cert-date" class="text-sm font-bold text-stone-900 mt-0.5">30 November 2026</p>
+            </div>
+
+            <!-- Decorative Gold Seal -->
+            <div class="flex flex-col items-center">
+              <div class="w-16 h-16 rounded-full bg-gradient-to-br from-amber-300 via-amber-500 to-amber-700 border-4 border-double border-amber-900 shadow-md flex flex-col items-center justify-center text-amber-950">
+                <span class="text-[8px] font-extrabold tracking-widest uppercase">SELESAI</span>
+                <span class="font-heritage text-sm font-black leading-none">6/6</span>
+                <span class="text-[7px] font-bold tracking-wider uppercase">NUSANTARA</span>
+              </div>
+            </div>
+
+            <div class="text-center sm:text-right">
+              <p class="text-[11px] uppercase tracking-wider text-stone-600">Ditetapkan Oleh</p>
+              <p class="font-heritage text-sm font-bold text-amber-950 mt-2">Kurator Balai Agung Nusantara</p>
+              <div class="h-0.5 w-36 bg-amber-800/50 mx-auto sm:ml-auto sm:mr-0 mt-1"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT: 3D WORLD, GAMEPLAY, AUDIO SYNTH, HUD & INTERACTIVE CONTENT-->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. DATA MATERI 6 ARTEFAK SEJARAH HINDU-BUDDHA (AKURAT JENJANG SMA)
+      // =====================================================================
+      const ARTIFACTS_DATA = [
+        {
+          id: 'kutai',
+          title: 'Prasasti Yupa',
+          shortName: 'Prasasti Yupa',
+          kingdom: 'Kerajaan Kutai',
+          era: 'Abad ke-4 M',
+          location: 'Muara Kaman, Sungai Mahakam, Kalimantan Timur',
+          figure: 'Raja Kudungga, Raja Aswawarman, Raja Mulawarman',
+          position: { x: -13, z: -9 },
+          profil: {
+            summary: 'Prasasti Yupa adalah tujuh buah tugu batu bertulis yang menjadi bukti tertulis tertua mengenai berdirinya kerajaan bercorak Hindu di Nusantara, yakni Kerajaan Kutai Martadipura. Prasasti ini menandai berakhirnya masa praaksara dan dimulainya zaman sejarah di Indonesia.',
+            details: 'Ditulis menggunakan huruf Pallawa dan bahasa Sanskerta, Yupa menceritakan silsilah raja-raja Kutai: Kudungga (pendiri wangsa berlatar belakang lokal), Aswawarman (disebut sebagai Wangsakerta atau pembentuk keluarga raja), hingga masa puncak kejayaan di bawah Raja Mulawarman yang dermawan dan makmur.'
+          },
+          fakta: [
+            'Yupa secara harfiah berfungsi sebagai tugu peringatan sekaligus tiang batu untuk menambatkan hewan kurban dalam upacara suci agama Hindu.',
+            'Dalam salah satu Yupa tercatat bahwa Raja Mulawarman pernah mempersembahkan sedekah sebanyak 20.000 ekor sapi kepada para kaum Brahmana di tanah suci Waprakeswara.',
+            'Keberadaan istilah "Waprakeswara" menunjukkan perpaduan antara pemujaan Dewa Siwa dengan tradisi tempat pemujaan leluhur asli Nusantara.'
+          ],
+          warisan: 'Prasasti Yupa mewariskan bukti awal kemampuan diplomasi, kemakmuran agraris-sungai, serta keterbukaan masyarakat Nusantara dalam menyerap budaya luar (aksara dan bahasa) tanpa menghilangkan jati diri lokalnya.'
+        },
+        {
+          id: 'tarumanegara',
+          title: 'Prasasti Ciaruteun & Tugu',
+          shortName: 'Prasasti Ciaruteun & Tugu',
+          kingdom: 'Kerajaan Tarumanegara',
+          era: 'Abad ke-5 M',
+          location: 'Bogor & Cilincing (Jakarta Utara), Jawa Barat',
+          figure: 'Raja Purnawarman',
+          position: { x: -13, z: 0 },
+          profil: {
+            summary: 'Kerajaan Tarumanegara merupakan kerajaan Hindu tertua di Pulau Jawa yang berkembang pesat di wilayah barat Jawa pada abad ke-5 Masehi. Kejayaannya terekam dalam tujuh prasasti batu, dengan Prasasti Ciaruteun dan Prasasti Tugu sebagai peninggalan paling ikonik.',
+            details: 'Prasasti Ciaruteun memahatkan sepasang telapak kaki Raja Purnawarman yang disamakan dengan telapak kaki Dewa Wisnu sebagai lambang pelindung dunia. Sementara itu, Prasasti Tugu merupakan prasasti terpanjang yang mengisahkan pembangunan infrastruktur pengairan skala besar.'
+          },
+          fakta: [
+            'Prasasti Tugu mencatat penggalian saluran air Sungai Gomati sepanjang 6.112 tombak (sekitar 11–12 kilometer) yang diselesaikan hanya dalam waktu 21 hari.',
+            'Pembangunan saluran sungai tersebut bertujuan untuk mencegah banjir sekaligus mengairi lahan pertanian masyarakat Tarumanegara.',
+            'Pada Prasasti Ciaruteun juga terdapat pahatan simbol laba-laba dan sulur-suluran di dekat telapak kaki yang dimaknai sebagai simbol kekuasaan dan kesuburan.'
+          ],
+          warisan: 'Kepemimpinan Raja Purnawarman melalui proyek Sungai Gomati menjadi teladan awal tata kelola sumber daya air, mitigasi banjir, dan pembangunan infrastruktur demi kesejahteraan rakyat.'
+        },
+        {
+          id: 'sriwijaya',
+          title: 'Prasasti Kedukan Bukit & Armada Maritim',
+          shortName: 'Prasasti Kedukan Bukit',
+          kingdom: 'Kerajaan Sriwijaya',
+          era: 'Abad ke-7 M (682 M)',
+          location: 'Palembang, Sumatra Selatan (Sungai Musi)',
+          figure: 'Dapunta Hyang Sri Jayanasa & Balaputradewa',
+          position: { x: -13, z: 9 },
+          profil: {
+            summary: 'Prasasti Kedukan Bukit (bertarikh 604 Saka / 682 M) menjadi tonggak awal berdirinya Kedatuan Sriwijaya, kerajaan maritim bercorak Buddha terbesar di Asia Tenggara yang menguasai jalur perdagangan internasional Selat Malaka.',
+            details: 'Prasasti ini mengisahkan perjalanan suci (Siddhayatra) Dapunta Hyang Sri Jayanasa bersama 20.000 bala tentara menggunakan perahu dan jalur darat hingga berhasil mendirikan wanua (kota/kerajaan) Sriwijaya yang jaya dan makmur.'
+          },
+          fakta: [
+            'Ditulis menggunakan aksara Pallawa dan bahasa Melayu Kuno—menjadi salah satu bukti paling awal penggunaan bahasa Melayu sebagai bahasa pemersatu dan perdagangan (lingua franca) di Nusantara.',
+            'Sriwijaya tidak hanya kuat secara maritim, tetapi juga menjadi pusat pendidikan agama Buddha bertaraf internasional; musafir Tiongkok I-Tsing menyarankan biksu belajar di Sriwijaya sebelum ke Universitas Nalanda di India.',
+            'Pada masa Raja Balaputradewa, Sriwijaya membangun asrama khusus bagi pelajar Nusantara di Nalanda, India.'
+          ],
+          warisan: 'Sriwijaya mewariskan visi kejayaan maritim Indonesia (poros maritim), jaringan diplomasi internasional, serta akar bahasa Melayu yang kelak berkembang menjadi Bahasa Indonesia.'
+        },
+        {
+          id: 'borobudur',
+          title: 'Stupa Candi Borobudur',
+          shortName: 'Stupa Candi Borobudur',
+          kingdom: 'Mataram Kuno (Wangsa Syailendra)',
+          era: 'Abad ke-8 – 9 M',
+          location: 'Magelang, Jawa Tengah',
+          figure: 'Raja Samaratungga & Arsitek Gunadharma',
+          position: { x: 13, z: -9 },
+          profil: {
+            summary: 'Candi Borobudur adalah monumen Buddha Mahayana terbesar di dunia yang dibangun oleh Dinasti Syailendra dari Kerajaan Mataram Kuno. Strukturnya berupa punden berundak megah yang memadukan kosmologi Buddha dengan arsitektur megalitikum asli Nusantara.',
+            details: 'Borobudur terdiri dari sepuluh tingkat yang terbagi dalam tiga zona filosofis: Kamadhatu (dunia hawa nafsu), Rupadhatu (dunia berbentuk dengan ribuan panel relief), dan Arupadhatu (dunia tanpa bentuk yang dihiasi 72 stupa berlubang mengelilingi stupa induk di puncak).'
+          },
+          fakta: [
+            'Dibangun dari sekitar 2 juta balok batu andesit yang disusun dengan sistem kunci interlocking (saling mengunci) tanpa menggunakan semen atau perekat kapur.',
+            'Memiliki 2.672 panel relief cerita (seperti Lalitavistara, Jataka, dan Gandawyuha) serta 504 arca Buddha—termasuk relief Kapal Borobudur yang membuktikan kehebatan pelayaran Nusantara.',
+            'Ditetapkan sebagai Situs Warisan Dunia UNESCO sejak tahun 1991 dan menjadi mahakarya seni rupa serta teknik sipil kuno.'
+          ],
+          warisan: 'Borobudur mengajarkan nilai toleransi, ketekunan gotong royong lintas generasi, serta harmoni spiritual antara manusia, alam, dan sang pencipta.'
+        },
+        {
+          id: 'prambanan',
+          title: 'Candi Prambanan',
+          shortName: 'Candi Prambanan',
+          kingdom: 'Mataram Kuno (Wangsa Sanjaya)',
+          era: 'Abad ke-9 M (856 M)',
+          location: 'Sleman (DIY) & Klaten (Jawa Tengah)',
+          figure: 'Rakai Pikatan & Rakai Balitung',
+          position: { x: 13, z: 0 },
+          profil: {
+            summary: 'Candi Prambanan (atau Candi Siwagrha) merupakan kompleks candi Hindu terbesar di Indonesia yang dibangun oleh Rakai Pikatan dari Wangsa Sanjaya pada abad ke-9 Masehi. Kompleks ini dipersembahkan kepada Trimurti: Dewa Siwa, Dewa Wisnu, dan Dewa Brahma.',
+            details: 'Candi utama (Candi Siwa) menjulang setinggi 47 meter dengan bentuk ramping menjulang menyerupai gunung suci Mahameru. Keberadaan Prambanan yang letaknya berdekatan dengan candi-candi Buddha (seperti Candi Sewu dan Plaosan) menunjukkan kerukunan umat Hindu dan Buddha pada masa Mataram Kuno.'
+          },
+          fakta: [
+            'Prasasti Siwagrha (856 M) mencatat peresmian kompleks candi ini sekaligus pengalihan aliran sungai di sekitarnya demi melindungi bangunan suci.',
+            'Dinding pagar langkan Candi Siwa dan Candi Brahma dipahati relief epos Ramayana secara berurutan, sementara Candi Wisnu memuat kisah Kresnayana.',
+            'Pembangunan Candi Prambanan juga melambangkan persatuan politik dan budaya antara Wangsa Sanjaya (Hindu) dan Wangsa Syailendra (Buddha) melalui pernikahan Rakai Pikatan dan Pramodawardhani.'
+          ],
+          warisan: 'Candi Prambanan menjadi simbol agung toleransi antarumat beragama, kecanggihan arsitektur vernakular-klasik, serta inspirasi seni pertunjukan Sendratari Ramayana hingga kini.'
+        },
+        {
+          id: 'majapahit',
+          title: 'Surya Majapahit & Gapura Wringin Lawang',
+          shortName: 'Surya Majapahit & Gapura',
+          kingdom: 'Kerajaan Majapahit',
+          era: 'Abad ke-13 – 15 M',
+          location: 'Trowulan, Mojokerto, Jawa Timur',
+          figure: 'Raden Wijaya, Hayam Wuruk, Mahapatih Gajah Mada',
+          position: { x: 13, z: 9 },
+          profil: {
+            summary: 'Kerajaan Majapahit adalah imperium Hindu-Buddha terbesar di Nusantara yang mencapai puncak keemasan di bawah Prabu Hayam Wuruk dan Mahapatih Gajah Mada. Kejayaannya tercermin melalui lambang Surya Majapahit serta arsitektur bata merah megah seperti Gapura Wringin Lawang di Trowulan.',
+            details: 'Gapura Wringin Lawang merupakan gapura terbelah (Candi Bentar) setinggi 15,5 meter yang terbuat dari bata merah presisi. Sementara Surya Majapahit adalah lambang matahari bersudut delapan yang melambangkan kosmologi keselarasan penjuru mata angin dan kewibawaan kerajaan.'
+          },
+          fakta: [
+            'Semboyan negara Indonesia "Bhinneka Tunggal Ika" berasal dari Kitab Sutasoma karya Mpu Tantular pada masa Majapahit, yang menegaskan persatuan di tengah keberagaman agama Hindu Siwa dan Buddha.',
+            'Kitab Negarakertagama karya Mpu Prapanca mendokumentasikan wilayah pengaruh Majapahit yang luas serta sistem tata kota Trowulan yang sudah memiliki kanal air dan waduk terencana.',
+            'Bata merah pada bangunan Trowulan direkatkan menggunakan teknik gosok bata (sistem kosod) hingga menyatu rapat tanpa adukan semen.'
+          ],
+          warisan: 'Majapahit mewariskan gagasan persatuan Nusantara, semboyan Bhinneka Tunggal Ika, tata kelola pemerintahan yang terstruktur, serta kebanggaan akan keberagaman budaya Indonesia.'
+        }
+      ];
+
+      // =====================================================================
+      // 2. STATE APLIKASI & IDENTITAS SISWA
+      // =====================================================================
+      const STATE = {
+        mode: 'START', // 'START' | 'NARRATIVE' | 'EXPLORING' | 'MODAL' | 'CERTIFICATE'
+        studentName: '',
+        studentClass: '',
+        visitedIds: new Set(),
+        activeArtifactId: null,
+        nearbyArtifactId: null,
+        waypointId: null,
+        currentTab: 'profil',
+        celebrationShown: false,
+        missionCollapsed: false
+      };
+
+      // Controls state
+      const INPUT = {
+        forward: false,
+        backward: false,
+        left: false,
+        right: false,
+        camLeft: false,
+        camRight: false
+      };
+
+      // Audio Context for subtle pleasant chime (no external URLs)
+      let audioCtx = null;
+      function playChime(type = 'complete') {
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          if (!audioCtx) audioCtx = new AudioContextClass();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+
+          const now = audioCtx.currentTime;
+          const notes = type === 'celebrate'
+            ? [523.25, 659.25, 783.99, 1046.5]
+            : type === 'open'
+              ? [440, 554.37]
+              : [523.25, 659.25, 783.99];
+
+          notes.forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.09);
+            gain.gain.setValueAtTime(0.001, now + i * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.09, now + i * 0.09 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.09 + 0.45);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.09);
+            osc.stop(now + i * 0.09 + 0.48);
+          });
+        } catch (e) {
+          // Ignore audio errors if browser restricts autoplay
+        }
+      }
+
+      // =====================================================================
+      // 3. THREE.JS SCENE SETUP: BALAI AGUNG NUSANTARA
+      // =====================================================================
+      const HALL_HALF_W = 21; // X: -21 to 21
+      const HALL_HALF_D = 17; // Z: -17 to 17
+      const INTERACT_DISTANCE = 4.4;
+
+      let scene, camera, renderer, clock;
+      let playerGroup, playerLimbs = {};
+      let playerPos = new THREE.Vector3(0, 0, 12.5);
+      let playerYaw = 0; // Facing -Z (north / into the hall)
+      let cameraYaw = 0;
+      let cameraPitch = 0.36;
+      let cinematicAngle = 0.45;
+      let walkCycle = 0;
+
+      // Collections for animation & collision
+      const artifactObjects = new Map(); // id -> { group, beamMesh, ringMesh, topY, modelGroup, pos }
+      const colliders = []; // { x, z, radius }
+      let goldenParticles = null;
+      let lanternLights = [];
+      let labelElements = new Map();
+
+      // Drag camera state
+      let isDraggingCamera = false;
+      let lastPointerX = 0;
+      let lastPointerY = 0;
+
+      // Procedural canvas texture for symmetrical stone floor tiles
+      function createStoneFloorTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+
+        // Base warm andesite stone
+        ctx.fillStyle = '#332820';
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Subtle stone speckle noise
+        for (let i = 0; i < 3200; i++) {
+          const x = Math.random() * 512;
+          const y = Math.random() * 512;
+          const shade = Math.random() > 0.5 ? 'rgba(255,235,205,0.04)' : 'rgba(10,7,5,0.08)';
+          ctx.fillStyle = shade;
+          ctx.fillRect(x, y, 3, 3);
+        }
+
+        // Symmetrical tile grid lines
+        ctx.strokeStyle = '#1f1712';
+        ctx.lineWidth = 4;
+        for (let i = 0; i <= 512; i += 128) {
+          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+        }
+
+        // Subtle golden carved inner borders on each tile
+        ctx.strokeStyle = 'rgba(217, 119, 6, 0.22)';
+        ctx.lineWidth = 2;
+        for (let x = 0; x < 512; x += 128) {
+          for (let y = 0; y < 512; y += 128) {
+            ctx.strokeRect(x + 12, y + 12, 104, 104);
+            // Tiny center diamond motif
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+            ctx.beginPath();
+            ctx.moveTo(x + 64, y + 54);
+            ctx.lineTo(x + 74, y + 64);
+            ctx.lineTo(x + 64, y + 74);
+            ctx.lineTo(x + 54, y + 64);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(9, 7);
+        return tex;
+      }
+
+      // Procedural Batik-inspired torso texture for the 3D explorer
+      function createBatikTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#5c3317';
+        ctx.fillRect(0, 0, 128, 128);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 3;
+        for (let x = 0; x < 128; x += 32) {
+          for (let y = 0; y < 128; y += 32) {
+            ctx.beginPath();
+            ctx.arc(x + 16, y + 16, 10, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = '#fde68a';
+            ctx.beginPath();
+            ctx.arc(x + 16, y + 16, 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function initThreeScene() {
+        const container = document.getElementById('canvas-container');
+
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x160f0a);
+        scene.fog = new THREE.FogExp2(0x1a110b, 0.017);
+
+        camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 160);
+        camera.position.set(0, 10, 22);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        clock = new THREE.Clock();
+
+        buildLighting();
+        buildSkyDome();
+        buildBalaiAgungArchitecture();
+        buildAllArtifacts();
+        buildExplorerCharacter();
+        buildGoldenParticles();
+        initFloatingLabels();
+
+        // Pointer drag camera controls on canvas
+        const dom = renderer.domElement;
+        dom.addEventListener('pointerdown', (e) => {
+          if (STATE.mode !== 'EXPLORING') return;
+          isDraggingCamera = true;
+          lastPointerX = e.clientX;
+          lastPointerY = e.clientY;
+        });
+        window.addEventListener('pointermove', (e) => {
+          if (!isDraggingCamera || STATE.mode !== 'EXPLORING') return;
+          const dx = e.clientX - lastPointerX;
+          const dy = e.clientY - lastPointerY;
+          lastPointerX = e.clientX;
+          lastPointerY = e.clientY;
+          cameraYaw -= dx * 0.0065;
+          cameraPitch = Math.max(0.16, Math.min(0.75, cameraPitch + dy * 0.004));
+        });
+        window.addEventListener('pointerup', () => { isDraggingCamera = false; });
+        window.addEventListener('pointercancel', () => { isDraggingCamera = false; });
+
+        window.addEventListener('resize', onWindowResize);
+      }
+
+      function buildLighting() {
+        // Warm Ambient Light
+        const ambient = new THREE.AmbientLight(0xffe4b5, 0.52);
+        scene.add(ambient);
+
+        // Hemisphere sky/ground tint
+        const hemi = new THREE.HemisphereLight(0xffb86c, 0x2c1b10, 0.45);
+        scene.add(hemi);
+
+        // Warm Golden Dusk Directional Light
+        const dirLight = new THREE.DirectionalLight(0xffcf86, 0.95);
+        dirLight.position.set(16, 28, 14);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
+        dirLight.shadow.camera.near = 2;
+        dirLight.shadow.camera.far = 75;
+        const d = 28;
+        dirLight.shadow.camera.left = -d;
+        dirLight.shadow.camera.right = d;
+        dirLight.shadow.camera.top = d;
+        dirLight.shadow.camera.bottom = -d;
+        scene.add(dirLight);
+
+        // Central warm chandelier/pendopo glow
+        const centerLight = new THREE.PointLight(0xffa94d, 1.3, 35);
+        centerLight.position.set(0, 10.5, 0);
+        scene.add(centerLight);
+      }
+
+      function buildSkyDome() {
+        // Dusk starry sky sphere
+        const starGeo = new THREE.BufferGeometry();
+        const starCount = 320;
+        const pos = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.random() * Math.PI * 0.45;
+          const r = 75 + Math.random() * 15;
+          pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+          pos[i * 3 + 1] = r * Math.cos(phi) + 6;
+          pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+        }
+        starGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        const starMat = new THREE.PointsMaterial({ color: 0xfde68a, size: 0.45, transparent: true, opacity: 0.75 });
+        scene.add(new THREE.Points(starGeo, starMat));
+
+        // Warm glowing dusk moon / sun halo on far north horizon
+        const moonGeo = new THREE.SphereGeometry(4.2, 24, 24);
+        const moonMat = new THREE.MeshBasicMaterial({ color: 0xffd180 });
+        const moon = new THREE.Mesh(moonGeo, moonMat);
+        moon.position.set(0, 22, -62);
+        scene.add(moon);
+      }
+
+      function buildBalaiAgungArchitecture() {
+        const stoneDarkMat = new THREE.MeshStandardMaterial({ color: 0x3a2e25, roughness: 0.85, metalness: 0.08 });
+        const stoneMidMat = new THREE.MeshStandardMaterial({ color: 0x4e3f33, roughness: 0.8, metalness: 0.1 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.72, emissive: 0x451a03, emissiveIntensity: 0.25 });
+        const carpetMat = new THREE.MeshStandardMaterial({ color: 0x6b1d14, roughness: 0.9 });
+
+        // 1. Main Andesite Stone Floor
+        const floorTex = createStoneFloorTexture();
+        const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.78, metalness: 0.12 });
+        const floor = new THREE.Mesh(new THREE.BoxGeometry(HALL_HALF_W * 2 + 4, 0.8, HALL_HALF_D * 2 + 4), floorMat);
+        floor.position.y = -0.4;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        // Outer terraced base around the hall
+        const outerBase = new THREE.Mesh(new THREE.BoxGeometry(HALL_HALF_W * 2 + 12, 1.2, HALL_HALF_D * 2 + 12), stoneDarkMat);
+        outerBase.position.y = -1.1;
+        scene.add(outerBase);
+
+        // 2. Royal Carpet Path (North-South & East-West walkways)
+        const pathNS = new THREE.Mesh(new THREE.PlaneGeometry(4.2, HALL_HALF_D * 2 - 2), carpetMat);
+        pathNS.rotation.x = -Math.PI / 2;
+        pathNS.position.y = 0.015;
+        pathNS.receiveShadow = true;
+        scene.add(pathNS);
+
+        const pathBorderNS = new THREE.Mesh(new THREE.PlaneGeometry(4.6, HALL_HALF_D * 2 - 1.6), goldMat);
+        pathBorderNS.rotation.x = -Math.PI / 2;
+        pathBorderNS.position.y = 0.01;
+        scene.add(pathBorderNS);
+
+        // 3. Central Mandala Medallion in middle of Balai Agung
+        const mandalaGroup = new THREE.Group();
+        const outerRing = new THREE.Mesh(new THREE.RingGeometry(4.3, 4.7, 32), goldMat);
+        outerRing.rotation.x = -Math.PI / 2;
+        outerRing.position.y = 0.025;
+        mandalaGroup.add(outerRing);
+
+        const innerDisc = new THREE.Mesh(new THREE.CircleGeometry(4.3, 32), new THREE.MeshStandardMaterial({ color: 0x2b1f17, roughness: 0.7 }));
+        innerDisc.rotation.x = -Math.PI / 2;
+        innerDisc.position.y = 0.02;
+        innerDisc.receiveShadow = true;
+        mandalaGroup.add(innerDisc);
+
+        const innerGoldRing = new THREE.Mesh(new THREE.RingGeometry(2.1, 2.35, 24), goldMat);
+        innerGoldRing.rotation.x = -Math.PI / 2;
+        innerGoldRing.position.y = 0.028;
+        mandalaGroup.add(innerGoldRing);
+
+        // 8-ray compass lines on center floor
+        for (let i = 0; i < 8; i++) {
+          const ray = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 4.1), goldMat);
+          ray.rotation.x = -Math.PI / 2;
+          ray.rotation.z = (i * Math.PI) / 4;
+          ray.position.y = 0.027;
+          mandalaGroup.add(ray);
+        }
+        scene.add(mandalaGroup);
+
+        // 4. Perimeter Carved Stone Pillars with Golden Accents & Low Balustrade Wall
+        const pillarPositions = [];
+        for (let x = -HALL_HALF_W; x <= HALL_HALF_W; x += 7) {
+          pillarPositions.push({ x, z: -HALL_HALF_D });
+          pillarPositions.push({ x, z: HALL_HALF_D });
+        }
+        for (let z = -HALL_HALF_D + 5.66; z < HALL_HALF_D - 2; z += 5.66) {
+          pillarPositions.push({ x: -HALL_HALF_W, z });
+          pillarPositions.push({ x: HALL_HALF_W, z });
+        }
+
+        pillarPositions.forEach((p, idx) => {
+          const pillar = new THREE.Group();
+          pillar.position.set(p.x, 0, p.z);
+
+          // Stepped base
+          const b1 = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.55, 1.7), stoneDarkMat);
+          b1.position.y = 0.275;
+          b1.castShadow = true;
+          b1.receiveShadow = true;
+          pillar.add(b1);
+
+          const b2 = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.45, 1.35), stoneMidMat);
+          b2.position.y = 0.775;
+          pillar.add(b2);
+
+          // Shaft
+          const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.52, 6.8, 8), stoneMidMat);
+          shaft.position.y = 4.4;
+          shaft.castShadow = true;
+          pillar.add(shaft);
+
+          // Golden carved rings on pillar
+          [1.6, 4.4, 7.2].forEach(ry => {
+            const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.22, 8), goldMat);
+            ring.position.y = ry;
+            pillar.add(ring);
+          });
+
+          // Capital
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.65, 1.5), stoneDarkMat);
+          cap.position.y = 8.1;
+          pillar.add(cap);
+
+          // Warm hanging lantern on alternating pillars
+          if (idx % 2 === 0) {
+            const lanternGlow = new THREE.Mesh(
+              new THREE.OctahedronGeometry(0.26, 0),
+              new THREE.MeshBasicMaterial({ color: 0xffd166 })
+            );
+            const towardCenterX = p.x === 0 ? 0 : (p.x > 0 ? -0.95 : 0.95);
+            const towardCenterZ = p.z === 0 ? 0 : (p.z > 0 ? -0.95 : 0.95);
+            lanternGlow.position.set(towardCenterX, 5.6, towardCenterZ);
+            pillar.add(lanternGlow);
+
+            // Only attach real point lights to 4 corner-ish lanterns for high FPS
+            if (idx % 6 === 0) {
+              const pLight = new THREE.PointLight(0xffa73b, 0.85, 22);
+              pLight.position.set(p.x + towardCenterX, 5.6, p.z + towardCenterZ);
+              scene.add(pLight);
+              lanternLights.push(pLight);
+            }
+          }
+
+          scene.add(pillar);
+        });
+
+        // 5. Upper Open Pendopo Temple Beams (Framing the starry dusk sky)
+        const beamH = 8.65;
+        const beamN = new THREE.Mesh(new THREE.BoxGeometry(HALL_HALF_W * 2 + 2, 0.9, 1.3), stoneDarkMat);
+        beamN.position.set(0, beamH, -HALL_HALF_D);
+        scene.add(beamN);
+
+        const beamS = beamN.clone();
+        beamS.position.set(0, beamH, HALL_HALF_D);
+        scene.add(beamS);
+
+        const beamW = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.9, HALL_HALF_D * 2 + 2), stoneDarkMat);
+        beamW.position.set(-HALL_HALF_W, beamH, 0);
+        scene.add(beamW);
+
+        const beamE = beamW.clone();
+        beamE.position.set(HALL_HALF_W, beamH, 0);
+        scene.add(beamE);
+
+        // Golden trim along upper temple beams
+        const trimN = new THREE.Mesh(new THREE.BoxGeometry(HALL_HALF_W * 2 + 2.2, 0.18, 1.4), goldMat);
+        trimN.position.set(0, beamH - 0.35, -HALL_HALF_D);
+        scene.add(trimN);
+        const trimS = trimN.clone(); trimS.position.z = HALL_HALF_D; scene.add(trimS);
+
+        // Low carved stone perimeter walls
+        const wallH = 1.1;
+        const wallN = new THREE.Mesh(new THREE.BoxGeometry(HALL_HALF_W * 2, wallH, 0.55), stoneDarkMat);
+        wallN.position.set(0, wallH / 2, -HALL_HALF_D);
+        scene.add(wallN);
+
+        const wallS = wallN.clone(); wallS.position.z = HALL_HALF_D; scene.add(wallS);
+
+        const wallW = new THREE.Mesh(new THREE.BoxGeometry(0.55, wallH, HALL_HALF_D * 2), stoneDarkMat);
+        wallW.position.set(-HALL_HALF_W, wallH / 2, 0);
+        scene.add(wallW);
+
+        const wallE = wallW.clone(); wallE.position.x = HALL_HALF_W; scene.add(wallE);
+
+        // 6. Grand North Candi Gate Archway (Decorative backdrop at Z = -16.5)
+        const gateGroup = new THREE.Group();
+        gateGroup.position.set(0, 0, -HALL_HALF_D + 0.5);
+        [-3.2, 3.2].forEach(gx => {
+          for (let tier = 0; tier < 5; tier++) {
+            const s = 2.0 - tier * 0.25;
+            const block = new THREE.Mesh(new THREE.BoxGeometry(s, 1.5, s), stoneMidMat);
+            block.position.set(gx, 0.75 + tier * 1.45, 0);
+            gateGroup.add(block);
+          }
+          const finial = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.3, 4), goldMat);
+          finial.position.set(gx, 8.2, 0);
+          gateGroup.add(finial);
+        });
+        scene.add(gateGroup);
+      }
+
+      // =====================================================================
+      // 4. BUILD 6 ARTIFACT STATIONS + PROCEDURAL 3D MODELS + GOLDEN BEAMS
+      // =====================================================================
+      function buildAllArtifacts() {
+        const pedestalStoneMat = new THREE.MeshStandardMaterial({ color: 0x43352b, roughness: 0.78, metalness: 0.12 });
+        const pedestalTrimMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.7 });
+
+        ARTIFACTS_DATA.forEach((art) => {
+          const group = new THREE.Group();
+          group.position.set(art.position.x, 0, art.position.z);
+
+          // Stepped Temple Pedestal
+          const base1 = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.45, 0.45, 8), pedestalStoneMat);
+          base1.position.y = 0.225;
+          base1.castShadow = true;
+          base1.receiveShadow = true;
+          group.add(base1);
+
+          const base2 = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.95, 0.55, 8), pedestalStoneMat);
+          base2.position.y = 0.725;
+          base2.castShadow = true;
+          base2.receiveShadow = true;
+          group.add(base2);
+
+          const goldRim = new THREE.Mesh(new THREE.CylinderGeometry(1.82, 1.82, 0.1, 8), pedestalTrimMat);
+          goldRim.position.y = 1.02;
+          group.add(goldRim);
+
+          // Procedural 3D Artifact Model
+          const modelGroup = createArtifactModel(art.id);
+          modelGroup.position.y = 1.08;
+          group.add(modelGroup);
+
+          // Vertical Golden Light Pillar (Beam)
+          const beamGeo = new THREE.CylinderGeometry(1.45, 1.85, 12.5, 24, 1, true);
+          const beamMat = new THREE.MeshBasicMaterial({
+            color: 0xfbbf24,
+            transparent: true,
+            opacity: 0.22,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+          });
+          const beamMesh = new THREE.Mesh(beamGeo, beamMat);
+          beamMesh.position.y = 6.25;
+          group.add(beamMesh);
+
+          // Glowing Base Ring on Floor around Pedestal
+          const ringGeo = new THREE.RingGeometry(2.55, 2.95, 32);
+          const ringMat = new THREE.MeshBasicMaterial({
+            color: 0xfbbf24,
+            transparent: true,
+            opacity: 0.65,
+            side: THREE.DoubleSide,
+            blending: THREE.AdditiveBlending
+          });
+          const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+          ringMesh.rotation.x = -Math.PI / 2;
+          ringMesh.position.y = 0.04;
+          group.add(ringMesh);
+
+          // Subtle Local Spotlight/PointLight on Artifact
+          const artLight = new THREE.PointLight(0xffb74d, 0.9, 10);
+          artLight.position.set(0, 3.6, 0);
+          group.add(artLight);
+
+          scene.add(group);
+
+          // Register collision radius for pedestal
+          colliders.push({ x: art.position.x, z: art.position.z, radius: 2.6 });
+
+          artifactObjects.set(art.id, {
+            data: art,
+            group,
+            modelGroup,
+            beamMesh,
+            ringMesh,
+            artLight,
+            pos: new THREE.Vector3(art.position.x, 0, art.position.z)
+          });
+        });
+      }
+
+      // Create distinctive procedural 3D models for each of the 6 artifacts
+      function createArtifactModel(id) {
+        const g = new THREE.Group();
+        const darkAndesite = new THREE.MeshStandardMaterial({ color: 0x574c44, roughness: 0.85 });
+        const lightStone = new THREE.MeshStandardMaterial({ color: 0x7c6f64, roughness: 0.8 });
+        const terracotta = new THREE.MeshStandardMaterial({ color: 0xa6442a, roughness: 0.75 });
+        const gold = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.78, emissive: 0x78350f, emissiveIntensity: 0.3 });
+        const wood = new THREE.MeshStandardMaterial({ color: 0x6d4224, roughness: 0.8 });
+        const sailMat = new THREE.MeshStandardMaterial({ color: 0xf5ebd6, roughness: 0.9, side: THREE.DoubleSide });
+
+        if (id === 'kutai') {
+          // 1. PRASASTI YUPA: Tall carved stone monolith with golden Pallawa inscription bands
+          const stele = new THREE.Mesh(new THREE.BoxGeometry(0.72, 2.3, 0.52), darkAndesite);
+          stele.position.y = 1.15;
+          stele.castShadow = true;
+          g.add(stele);
+
+          // Tapered crown top
+          const crown = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.55, 4), darkAndesite);
+          crown.rotation.y = Math.PI / 4;
+          crown.position.y = 2.55;
+          g.add(crown);
+
+          // Glowing inscription lines on front & back
+          for (let i = 0; i < 6; i++) {
+            const line = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.045, 0.55), gold);
+            line.position.y = 0.65 + i * 0.25;
+            g.add(line);
+          }
+
+          // Two small offering bowls beside the Yupa
+          [-0.75, 0.75].forEach(ox => {
+            const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.14, 0.22, 12), gold);
+            bowl.position.set(ox, 0.11, 0.3);
+            g.add(bowl);
+          });
+        }
+        else if (id === 'tarumanegara') {
+          // 2. PRASASTI CIARUTEUN & TUGU: River boulder with golden footprints + Tugu cylinder
+          const boulder = new THREE.Mesh(new THREE.DodecahedronGeometry(0.92, 1), lightStone);
+          boulder.scale.set(1.15, 0.78, 0.95);
+          boulder.position.set(-0.25, 0.62, 0.15);
+          boulder.castShadow = true;
+          g.add(boulder);
+
+          // Pair of golden carved footprints on boulder top
+          [-0.18, 0.18].forEach(fx => {
+            const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.06, 12), gold);
+            foot.scale.set(0.8, 1, 1.9);
+            foot.position.set(-0.25 + fx, 1.32, 0.18);
+            foot.rotation.x = 0.18;
+            g.add(foot);
+          });
+
+          // Prasasti Tugu cylindrical stone beside boulder
+          const tugu = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 1.85, 16), darkAndesite);
+          tugu.position.set(0.82, 0.92, -0.25);
+          tugu.castShadow = true;
+          g.add(tugu);
+          const tuguTop = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), darkAndesite);
+          tuguTop.position.set(0.82, 1.85, -0.25);
+          g.add(tuguTop);
+          const tuguBand = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.1, 16), gold);
+          tuguBand.position.set(0.82, 1.35, -0.25);
+          g.add(tuguBand);
+        }
+        else if (id === 'sriwijaya') {
+          // 3. SRIWIJAYA: Stylized Nusantara Outrigger Ship + Kedukan Bukit Stone Tablet
+          const waveBase = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.25, 1.35, 0.16, 20),
+            new THREE.MeshStandardMaterial({ color: 0x0e4d64, roughness: 0.35, metalness: 0.3 })
+          );
+          waveBase.position.y = 0.08;
+          g.add(waveBase);
+
+          // Ship Hull
+          const ship = new THREE.Group();
+          ship.position.set(0.15, 0.35, 0);
+          const hull = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.42, 0.56), wood);
+          hull.castShadow = true;
+          ship.add(hull);
+
+          // Curved prow & stern
+          [-0.95, 0.95].forEach(sx => {
+            const prow = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.7, 4), gold);
+            prow.position.set(sx, 0.25, 0);
+            prow.rotation.z = sx > 0 ? -0.55 : 0.55;
+            ship.add(prow);
+          });
+
+          // Outrigger (Cadik) beams
+          [-0.62, 0.62].forEach(oz => {
+            const floatLog = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.5, 8), wood);
+            floatLog.rotation.z = Math.PI / 2;
+            floatLog.position.set(0, -0.05, oz);
+            ship.add(floatLog);
+          });
+
+          // Mast & Billowing Sail
+          const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 1.85, 8), wood);
+          mast.position.set(0, 1.05, 0);
+          ship.add(mast);
+
+          const sail = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.05), sailMat);
+          sail.position.set(0, 1.15, 0.08);
+          sail.rotation.y = 0.15;
+          ship.add(sail);
+
+          const flag = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.16, 0.04), gold);
+          flag.position.set(0.18, 1.9, 0);
+          ship.add(flag);
+
+          g.add(ship);
+
+          // Small Kedukan Bukit stone tablet in front-left
+          const tablet = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 0.2), darkAndesite);
+          tablet.position.set(-0.95, 0.45, 0.65);
+          tablet.rotation.y = 0.5;
+          g.add(tablet);
+        }
+        else if (id === 'borobudur') {
+          // 4. STUPA CANDI BOROBUDUR: Stepped square terraces -> circular terraces -> bell stupas
+          const t1 = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.35, 2.1), darkAndesite);
+          t1.position.y = 0.175; t1.castShadow = true; g.add(t1);
+
+          const t2 = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.35, 1.65), lightStone);
+          t2.position.y = 0.525; g.add(t2);
+
+          const t3 = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.95, 0.28, 24), darkAndesite);
+          t3.position.y = 0.84; g.add(t3);
+
+          const t4 = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 0.24, 24), lightStone);
+          t4.position.y = 1.1; g.add(t4);
+
+          // Main Central Bell Stupa
+          const mainBell = new THREE.Mesh(new THREE.SphereGeometry(0.48, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), lightStone);
+          mainBell.position.y = 1.25;
+          g.add(mainBell);
+
+          const harmika = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.18, 0.24), gold);
+          harmika.position.y = 1.78; g.add(harmika);
+
+          const spire = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.55, 12), gold);
+          spire.position.y = 2.14; g.add(spire);
+
+          // 6 Miniature surrounding stupas
+          for (let i = 0; i < 6; i++) {
+            const ang = (i / 6) * Math.PI * 2;
+            const mini = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.28, 10), darkAndesite);
+            mini.position.set(Math.cos(ang) * 0.72, 1.12, Math.sin(ang) * 0.72);
+            g.add(mini);
+          }
+        }
+        else if (id === 'prambanan') {
+          // 5. CANDI PRAMBANAN: Tall slender stepped Siwa tower flanked by Brahma & Wisnu
+          function buildTempleSpire(scale, offsetX) {
+            const t = new THREE.Group();
+            t.position.set(offsetX, 0, 0);
+            const tiers = 6;
+            for (let i = 0; i < tiers; i++) {
+              const w = (1.15 - i * 0.16) * scale;
+              const h = 0.36 * scale;
+              const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), i % 2 === 0 ? darkAndesite : lightStone);
+              box.position.y = (0.18 + i * 0.35) * scale;
+              box.castShadow = true;
+              t.add(box);
+            }
+            const ratna = new THREE.Mesh(new THREE.ConeGeometry(0.14 * scale, 0.45 * scale, 8), gold);
+            ratna.position.y = (tiers * 0.35 + 0.2) * scale;
+            t.add(ratna);
+            return t;
+          }
+
+          g.add(buildTempleSpire(1.15, 0));     // Candi Siwa (center, tallest)
+          g.add(buildTempleSpire(0.75, -0.88)); // Candi Brahma
+          g.add(buildTempleSpire(0.75, 0.88));  // Candi Wisnu
+        }
+        else if (id === 'majapahit') {
+          // 6. SURYA MAJAPAHIT & GAPURA WRINGIN LAWANG: Terracotta split gate + radiant golden sun
+          [-0.78, 0.78].forEach(gx => {
+            for (let i = 0; i < 5; i++) {
+              const w = 0.62 - i * 0.08;
+              const block = new THREE.Mesh(new THREE.BoxGeometry(w, 0.42, 0.56 - i * 0.06), terracotta);
+              block.position.set(gx + (gx > 0 ? i * 0.03 : -i * 0.03), 0.21 + i * 0.4, 0);
+              block.castShadow = true;
+              g.add(block);
+            }
+          });
+
+          // Radiant Rotating Surya Majapahit Sun Emblem in center
+          const sunGroup = new THREE.Group();
+          sunGroup.name = 'suryaEmblem';
+          sunGroup.position.set(0, 1.35, 0);
+
+          const sunCore = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.1, 20), gold);
+          sunCore.rotation.x = Math.PI / 2;
+          sunGroup.add(sunCore);
+
+          for (let r = 0; r < 8; r++) {
+            const ray = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.42, 4), gold);
+            const a = (r / 8) * Math.PI * 2;
+            ray.position.set(Math.cos(a) * 0.48, Math.sin(a) * 0.48, 0);
+            ray.rotation.z = a - Math.PI / 2;
+            sunGroup.add(ray);
+          }
+          g.add(sunGroup);
+        }
+
+        return g;
+      }
+
+      // =====================================================================
+      // 5. BUILD 3D EXPLORER CHARACTER
+      // =====================================================================
+      function buildExplorerCharacter() {
+        playerGroup = new THREE.Group();
+        playerGroup.position.copy(playerPos);
+
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xe0a980, roughness: 0.7 });
+        const batikMat = new THREE.MeshStandardMaterial({ map: createBatikTexture(), roughness: 0.75 });
+        const pantsMat = new THREE.MeshStandardMaterial({ color: 0x2b211a, roughness: 0.85 });
+        const hatMat = new THREE.MeshStandardMaterial({ color: 0x8c5a2b, roughness: 0.8 });
+        const goldAccent = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.7 });
+        const packMat = new THREE.MeshStandardMaterial({ color: 0x4a2f1d, roughness: 0.85 });
+
+        // Soft ground shadow disc
+        const shadowDisc = new THREE.Mesh(
+          new THREE.CircleGeometry(0.65, 20),
+          new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 })
+        );
+        shadowDisc.rotation.x = -Math.PI / 2;
+        shadowDisc.position.y = 0.03;
+        playerGroup.add(shadowDisc);
+
+        // Body container (for subtle walking bob)
+        const body = new THREE.Group();
+        playerGroup.add(body);
+        playerLimbs.body = body;
+
+        // Legs (pivoted at hip)
+        const legGeo = new THREE.BoxGeometry(0.24, 0.72, 0.26);
+        const leftLegPivot = new THREE.Group();
+        leftLegPivot.position.set(-0.17, 0.72, 0);
+        const leftLeg = new THREE.Mesh(legGeo, pantsMat);
+        leftLeg.position.y = -0.36;
+        leftLeg.castShadow = true;
+        leftLegPivot.add(leftLeg);
+        body.add(leftLegPivot);
+        playerLimbs.leftLeg = leftLegPivot;
+
+        const rightLegPivot = new THREE.Group();
+        rightLegPivot.position.set(0.17, 0.72, 0);
+        const rightLeg = new THREE.Mesh(legGeo, pantsMat);
+        rightLeg.position.y = -0.36;
+        rightLeg.castShadow = true;
+        rightLegPivot.add(rightLeg);
+        body.add(rightLegPivot);
+        playerLimbs.rightLeg = rightLegPivot;
+
+        // Torso (Batik Explorer Tunic)
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.78, 0.36), batikMat);
+        torso.position.y = 1.12;
+        torso.castShadow = true;
+        body.add(torso);
+
+        // Golden sash belt
+        const belt = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.1, 0.39), goldAccent);
+        belt.position.y = 0.82;
+        body.add(belt);
+
+        // Explorer Backpack with Rolled Parchment Scroll
+        const backpack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.56, 0.24), packMat);
+        backpack.position.set(0, 1.14, 0.27);
+        backpack.castShadow = true;
+        body.add(backpack);
+
+        const scroll = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.06, 0.06, 0.54, 10),
+          new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.7 })
+        );
+        scroll.rotation.z = Math.PI / 2;
+        scroll.position.set(0, 1.46, 0.28);
+        body.add(scroll);
+
+        // Arms (pivoted at shoulders)
+        const armGeo = new THREE.BoxGeometry(0.2, 0.64, 0.22);
+        const leftArmPivot = new THREE.Group();
+        leftArmPivot.position.set(-0.42, 1.42, 0);
+        const leftArm = new THREE.Mesh(armGeo, batikMat);
+        leftArm.position.y = -0.28;
+        leftArm.castShadow = true;
+        leftArmPivot.add(leftArm);
+        body.add(leftArmPivot);
+        playerLimbs.leftArm = leftArmPivot;
+
+        const rightArmPivot = new THREE.Group();
+        rightArmPivot.position.set(0.42, 1.42, 0);
+        const rightArm = new THREE.Mesh(armGeo, batikMat);
+        rightArm.position.y = -0.28;
+        rightArm.castShadow = true;
+        rightArmPivot.add(rightArm);
+        body.add(rightArmPivot);
+        playerLimbs.rightArm = rightArmPivot;
+
+        // Head
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.44, 0.44), skinMat);
+        head.position.y = 1.76;
+        head.castShadow = true;
+        body.add(head);
+
+        // Eyes (facing -Z)
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1a120b });
+        [-0.1, 0.1].forEach(ex => {
+          const eye = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.04), eyeMat);
+          eye.position.set(ex, 1.78, -0.22);
+          body.add(eye);
+        });
+
+        // Nusantara Explorer Hat
+        const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.46, 0.06, 16), hatMat);
+        hatBrim.position.y = 1.98;
+        body.add(hatBrim);
+
+        const hatCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.29, 0.22, 16), hatMat);
+        hatCrown.position.y = 2.11;
+        body.add(hatCrown);
+
+        const hatBand = new THREE.Mesh(new THREE.CylinderGeometry(0.295, 0.295, 0.06, 16), goldAccent);
+        hatBand.position.y = 2.02;
+        body.add(hatBand);
+
+        scene.add(playerGroup);
+      }
+
+      // =====================================================================
+      // 6. FLOATING GOLDEN LIGHT PARTICLES
+      // =====================================================================
+      function buildGoldenParticles() {
+        const count = 220;
+        const geo = new THREE.BufferGeometry();
+        const positions = new Float32Array(count * 3);
+        const speeds = new Float32Array(count);
+
+        for (let i = 0; i < count; i++) {
+          positions[i * 3] = (Math.random() - 0.5) * (HALL_HALF_W * 2);
+          positions[i * 3 + 1] = Math.random() * 11 + 0.5;
+          positions[i * 3 + 2] = (Math.random() - 0.5) * (HALL_HALF_D * 2);
+          speeds[i] = 0.25 + Math.random() * 0.45;
+        }
+
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geo.userData.speeds = speeds;
+
+        const mat = new THREE.PointsMaterial({
+          color: 0xfde68a,
+          size: 0.18,
+          transparent: true,
+          opacity: 0.75,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+
+        goldenParticles = new THREE.Points(geo, mat);
+        scene.add(goldenParticles);
+      }
+
+      // =====================================================================
+      // 7. FLOATING 3D -> 2D LABELS
+      // =====================================================================
+      function initFloatingLabels() {
+        const layer = document.getElementById('floating-labels-layer');
+        layer.innerHTML = '';
+        labelElements.clear();
+
+        ARTIFACTS_DATA.forEach(art => {
+          const el = document.createElement('div');
+          el.className = 'artifact-label';
+          el.innerHTML = `
+            <div class="px-3 py-1.5 rounded-xl bg-stone-950/85 border border-amber-400/50 backdrop-blur-md shadow-xl text-center min-w-[140px]">
+              <p class="text-[11px] font-bold text-amber-100 leading-tight whitespace-nowrap">${art.shortName}</p>
+              <p class="text-[9px] text-amber-300/85 leading-tight mt-0.5 whitespace-nowrap">${art.kingdom}</p>
+              <div class="mt-1 flex items-center justify-center gap-1">
+                <span class="label-status px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-amber-500/20 text-amber-300">Belum Dijelajahi</span>
+              </div>
+              <div class="label-prompt hidden mt-1 text-[9px] font-bold text-stone-950 bg-amber-400 rounded-md px-1.5 py-0.5">
+                Tekan E / Spasi
+              </div>
+            </div>
+          `;
+          layer.appendChild(el);
+          labelElements.set(art.id, el);
+        });
+      }
+
+      function updateFloatingLabels() {
+        const layer = document.getElementById('floating-labels-layer');
+        if (STATE.mode !== 'EXPLORING') {
+          layer.classList.add('hidden');
+          return;
+        }
+        layer.classList.remove('hidden');
+
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const tempV = new THREE.Vector3();
+
+        ARTIFACTS_DATA.forEach(art => {
+          const el = labelElements.get(art.id);
+          if (!el) return;
+
+          tempV.set(art.position.x, 4.35, art.position.z);
+          tempV.project(camera);
+
+          // Check if in front of camera
+          if (tempV.z > 1) {
+            el.style.opacity = '0';
+            return;
+          }
+
+          const x = (tempV.x * 0.5 + 0.5) * w;
+          const y = (-tempV.y * 0.5 + 0.5) * h;
+
+          // Distance fade for cleaner screen
+          const dist = playerPos.distanceTo(new THREE.Vector3(art.position.x, 0, art.position.z));
+          const isNear = STATE.nearbyArtifactId === art.id;
+          const isVisited = STATE.visitedIds.has(art.id);
+
+          el.style.left = `${x}px`;
+          el.style.top = `${y}px`;
+          el.style.opacity = dist < 28 ? (isNear ? '1' : '0.88') : '0.45';
+          el.style.transform = `translate(-50%, -100%) scale(${isNear ? 1.06 : 0.92})`;
+
+          const statusEl = el.querySelector('.label-status');
+          const promptEl = el.querySelector('.label-prompt');
+          const cardEl = el.firstElementChild;
+
+          if (isVisited) {
+            statusEl.textContent = 'Sudah Dipelajari ✓';
+            statusEl.className = 'label-status px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-emerald-500/25 text-emerald-300';
+            cardEl.style.borderColor = 'rgba(52, 211, 153, 0.65)';
+          } else {
+            statusEl.textContent = 'Belum Dijelajahi';
+            statusEl.className = 'label-status px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-amber-500/20 text-amber-300';
+            cardEl.style.borderColor = isNear ? 'rgba(251, 191, 36, 0.95)' : 'rgba(245, 158, 11, 0.45)';
+          }
+
+          if (isNear) {
+            promptEl.classList.remove('hidden');
+          } else {
+            promptEl.classList.add('hidden');
+          }
+        });
+      }
+
+      // =====================================================================
+      // 8. LIVE 2D MINIMAP RENDERER
+      // =====================================================================
+      const minimapCanvas = document.getElementById('minimap-canvas');
+      const minimapCtx = minimapCanvas.getContext('2d');
+
+      function drawMinimap(time) {
+        if (STATE.mode !== 'EXPLORING') return;
+
+        const w = minimapCanvas.width;
+        const h = minimapCanvas.height;
+        const pad = 10;
+
+        // Background
+        minimapCtx.clearRect(0, 0, w, h);
+        minimapCtx.fillStyle = '#18110c';
+        minimapCtx.fillRect(0, 0, w, h);
+
+        // Hall interior floor
+        minimapCtx.fillStyle = '#2b2017';
+        minimapCtx.fillRect(pad, pad, w - pad * 2, h - pad * 2);
+
+        // Gold border
+        minimapCtx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+        minimapCtx.lineWidth = 1.5;
+        minimapCtx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+
+        // Helper: World (x, z) -> Minimap (mx, my)
+        const toMapX = (wx) => pad + ((wx + HALL_HALF_W) / (HALL_HALF_W * 2)) * (w - pad * 2);
+        const toMapY = (wz) => pad + ((wz + HALL_HALF_D) / (HALL_HALF_D * 2)) * (h - pad * 2);
+
+        // Center mandala circle on minimap
+        minimapCtx.strokeStyle = 'rgba(245, 158, 11, 0.25)';
+        minimapCtx.beginPath();
+        minimapCtx.arc(toMapX(0), toMapY(0), 11, 0, Math.PI * 2);
+        minimapCtx.stroke();
+
+        // Draw 6 artifacts
+        ARTIFACTS_DATA.forEach(art => {
+          const mx = toMapX(art.position.x);
+          const my = toMapY(art.position.z);
+          const visited = STATE.visitedIds.has(art.id);
+          const isWaypoint = STATE.waypointId === art.id;
+
+          if (isWaypoint) {
+            const pulseR = 6 + Math.sin(time * 6) * 2.2;
+            minimapCtx.strokeStyle = '#38bdf8';
+            minimapCtx.lineWidth = 1.5;
+            minimapCtx.beginPath();
+            minimapCtx.arc(mx, my, pulseR, 0, Math.PI * 2);
+            minimapCtx.stroke();
+          }
+
+          minimapCtx.fillStyle = visited ? '#34d399' : '#fbbf24';
+          minimapCtx.beginPath();
+          minimapCtx.arc(mx, my, 4.2, 0, Math.PI * 2);
+          minimapCtx.fill();
+
+          minimapCtx.strokeStyle = '#140e09';
+          minimapCtx.lineWidth = 1;
+          minimapCtx.stroke();
+        });
+
+        // Draw Player position & facing arrow
+        const px = toMapX(playerPos.x);
+        const py = toMapY(playerPos.z);
+
+        minimapCtx.save();
+        minimapCtx.translate(px, py);
+        // playerYaw = 0 faces -Z (up on minimap)
+        minimapCtx.rotate(-playerYaw);
+
+        minimapCtx.fillStyle = '#ffffff';
+        minimapCtx.beginPath();
+        minimapCtx.moveTo(0, -6.5);
+        minimapCtx.lineTo(4.5, 4.5);
+        minimapCtx.lineTo(0, 2);
+        minimapCtx.lineTo(-4.5, 4.5);
+        minimapCtx.closePath();
+        minimapCtx.fill();
+        minimapCtx.restore();
+      }
+
+      // =====================================================================
+      // 9. PLAYER MOVEMENT, COLLISION & PROXIMITY DETECTION
+      // =====================================================================
+      function updatePlayerAndCamera(dt) {
+        if (STATE.mode !== 'EXPLORING') {
+          // Cinematic slow orbit camera on Start Screen / Narrative / Modals
+          cinematicAngle += dt * 0.14;
+          const radius = 21;
+          camera.position.x = Math.sin(cinematicAngle) * radius;
+          camera.position.z = Math.cos(cinematicAngle) * radius * 0.85;
+          camera.position.y = 8.2 + Math.sin(cinematicAngle * 0.7) * 1.2;
+          camera.lookAt(0, 2.2, 0);
+          return;
+        }
+
+        // Camera rotation from Q / R or on-screen rotate buttons
+        const camRotSpeed = 1.85;
+        if (INPUT.camLeft) cameraYaw += camRotSpeed * dt;
+        if (INPUT.camRight) cameraYaw -= camRotSpeed * dt;
+
+        // Movement vector relative to cameraYaw
+        let moveZ = 0;
+        let moveX = 0;
+        if (INPUT.forward) moveZ -= 1;
+        if (INPUT.backward) moveZ += 1;
+        if (INPUT.left) moveX -= 1;
+        if (INPUT.right) moveX += 1;
+
+        const isMoving = moveX !== 0 || moveZ !== 0;
+
+        if (isMoving) {
+          const len = Math.hypot(moveX, moveZ);
+          moveX /= len;
+          moveZ /= len;
+
+          // Rotate input vector by cameraYaw
+          const sinY = Math.sin(cameraYaw);
+          const cosY = Math.cos(cameraYaw);
+          const worldDX = moveX * cosY + moveZ * sinY;
+          const worldDZ = -moveX * sinY + moveZ * cosY;
+
+          const moveSpeed = 7.4;
+          const nextX = playerPos.x + worldDX * moveSpeed * dt;
+          const nextZ = playerPos.z + worldDZ * moveSpeed * dt;
+
+          // Hall boundary collision
+          const boundX = HALL_HALF_W - 1.4;
+          const boundZ = HALL_HALF_D - 1.4;
+          let resolvedX = Math.max(-boundX, Math.min(boundX, nextX));
+          let resolvedZ = Math.max(-boundZ, Math.min(boundZ, nextZ));
+
+          // Pedestal circular collision resolution
+          const playerRadius = 0.65;
+          for (let i = 0; i < colliders.length; i++) {
+            const c = colliders[i];
+            const dx = resolvedX - c.x;
+            const dz = resolvedZ - c.z;
+            const dist = Math.hypot(dx, dz);
+            const minDist = c.radius + playerRadius;
+            if (dist < minDist && dist > 0.0001) {
+              const push = (minDist - dist) / dist;
+              resolvedX += dx * push;
+              resolvedZ += dz * push;
+            }
+          }
+
+          playerPos.x = resolvedX;
+          playerPos.z = resolvedZ;
+
+          // Smoothly rotate character toward movement direction
+          // Facing -Z corresponds to yaw = 0
+          const targetYaw = Math.atan2(-worldDX, -worldDZ);
+          let diff = targetYaw - playerYaw;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          playerYaw += diff * Math.min(1, dt * 11);
+
+          // Walking limb animation
+          walkCycle += dt * 10.5;
+          const swing = Math.sin(walkCycle) * 0.55;
+          playerLimbs.leftLeg.rotation.x = swing;
+          playerLimbs.rightLeg.rotation.x = -swing;
+          playerLimbs.leftArm.rotation.x = -swing * 0.8;
+          playerLimbs.rightArm.rotation.x = swing * 0.8;
+          playerLimbs.body.position.y = Math.abs(Math.sin(walkCycle)) * 0.08;
+        } else {
+          // Idle smoothly return limbs to neutral
+          playerLimbs.leftLeg.rotation.x *= 0.82;
+          playerLimbs.rightLeg.rotation.x *= 0.82;
+          playerLimbs.leftArm.rotation.x *= 0.82;
+          playerLimbs.rightArm.rotation.x *= 0.82;
+          playerLimbs.body.position.y *= 0.82;
+        }
+
+        playerGroup.position.copy(playerPos);
+        playerGroup.rotation.y = playerYaw;
+
+        // Smooth Third-Person Follow Camera
+        const camDist = 7.4;
+        const camHeight = 3.2 + Math.sin(cameraPitch) * 4.5;
+        const horizDist = Math.cos(cameraPitch) * camDist;
+
+        const desiredCamX = playerPos.x + Math.sin(cameraYaw) * horizDist;
+        const desiredCamZ = playerPos.z + Math.cos(cameraYaw) * horizDist;
+        const desiredCamY = Math.max(2.0, camHeight);
+
+        camera.position.x += (desiredCamX - camera.position.x) * Math.min(1, dt * 7);
+        camera.position.y += (desiredCamY - camera.position.y) * Math.min(1, dt * 7);
+        camera.position.z += (desiredCamZ - camera.position.z) * Math.min(1, dt * 7);
+        camera.lookAt(playerPos.x, playerPos.y + 1.55, playerPos.z);
+
+        // Proximity detection to nearest artifact
+        let closestId = null;
+        let closestDist = INTERACT_DISTANCE;
+        ARTIFACTS_DATA.forEach(art => {
+          const d = Math.hypot(playerPos.x - art.position.x, playerPos.z - art.position.z);
+          if (d < closestDist) {
+            closestDist = d;
+            closestId = art.id;
+          }
+        });
+
+        if (closestId !== STATE.nearbyArtifactId) {
+          STATE.nearbyArtifactId = closestId;
+          updateInteractButtonUI();
+        }
+      }
+
+      // =====================================================================
+      // 10. ANIMATION LOOP
+      // =====================================================================
+      function animate() {
+        requestAnimationFrame(animate);
+
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.getElapsedTime();
+
+        updatePlayerAndCamera(dt);
+
+        // Animate artifact beams, rings & subtle model motion
+        artifactObjects.forEach((obj, id) => {
+          const visited = STATE.visitedIds.has(id);
+          const pulse = 0.5 + 0.5 * Math.sin(elapsed * 2.6 + obj.pos.x);
+
+          // Smooth color state: Golden (unvisited) vs Soft Emerald Green (visited)
+          const targetColor = visited ? 0x10b981 : 0xfbbf24;
+          obj.beamMesh.material.color.setHex(targetColor);
+          obj.ringMesh.material.color.setHex(targetColor);
+          obj.artLight.color.setHex(visited ? 0x34d399 : 0xffb74d);
+
+          obj.beamMesh.material.opacity = (visited ? 0.14 : 0.21) + pulse * 0.08;
+          obj.ringMesh.scale.setScalar(0.97 + pulse * 0.06);
+
+          // Gentle rotation for Surya Majapahit sun emblem
+          if (id === 'majapahit') {
+            const sun = obj.modelGroup.getObjectByName('suryaEmblem');
+            if (sun) sun.rotation.z = elapsed * 0.55;
+          }
+          // Gentle bob for Sriwijaya ship
+          if (id === 'sriwijaya') {
+            obj.modelGroup.rotation.y = Math.sin(elapsed * 0.7) * 0.12;
+          }
+        });
+
+        // Animate floating golden particles
+        if (goldenParticles) {
+          const posArr = goldenParticles.geometry.attributes.position.array;
+          const speeds = goldenParticles.geometry.userData.speeds;
+          for (let i = 0; i < speeds.length; i++) {
+            posArr[i * 3 + 1] += speeds[i] * dt;
+            if (posArr[i * 3 + 1] > 12) {
+              posArr[i * 3 + 1] = 0.5;
+            }
+          }
+          goldenParticles.geometry.attributes.position.needsUpdate = true;
+        }
+
+        updateFloatingLabels();
+        drawMinimap(elapsed);
+
+        renderer.render(scene, camera);
+      }
+
+      function onWindowResize() {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      }
+
+      // =====================================================================
+      // 11. UI CONTROLLERS: START SCREEN, NARRATIVE, MISSION, MODAL, PIAGAM
+      // =====================================================================
+      function resetAllInputs() {
+        INPUT.forward = false;
+        INPUT.backward = false;
+        INPUT.left = false;
+        INPUT.right = false;
+        INPUT.camLeft = false;
+        INPUT.camRight = false;
+        document.querySelectorAll('.ctrl-btn').forEach(b => b.classList.remove('active-press'));
+      }
+
+      // Check if an input field is currently focused (Safeguard keyboard while typing)
+      function isTypingInForm() {
+        const active = document.activeElement;
+        if (!active) return false;
+        const tag = active.tagName.toUpperCase();
+        return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      }
+
+      // Keyboard Controls (Strictly safeguarded!)
+      window.addEventListener('keydown', (e) => {
+        if (STATE.mode !== 'EXPLORING' || isTypingInForm()) return;
+
+        const key = e.key.toLowerCase();
+        if (key === 'w' || key === 'arrowup') { INPUT.forward = true; e.preventDefault(); }
+        if (key === 's' || key === 'arrowdown') { INPUT.backward = true; e.preventDefault(); }
+        if (key === 'a' || key === 'arrowleft') { INPUT.left = true; e.preventDefault(); }
+        if (key === 'd' || key === 'arrowright') { INPUT.right = true; e.preventDefault(); }
+        if (key === 'q') { INPUT.camLeft = true; }
+        if (key === 'r') { INPUT.camRight = true; }
+
+        if ((key === 'e' || e.code === 'Space') && STATE.nearbyArtifactId) {
+          e.preventDefault();
+          openArtifactModal(STATE.nearbyArtifactId);
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const key = e.key.toLowerCase();
+        if (key === 'w' || key === 'arrowup') INPUT.forward = false;
+        if (key === 's' || key === 'arrowdown') INPUT.backward = false;
+        if (key === 'a' || key === 'arrowleft') INPUT.left = false;
+        if (key === 'd' || key === 'arrowright') INPUT.right = false;
+        if (key === 'q') INPUT.camLeft = false;
+        if (key === 'r') INPUT.camRight = false;
+      });
+
+      // On-Screen Touch & Mouse Directional Buttons
+      document.querySelectorAll('[data-ctrl]').forEach(btn => {
+        const ctrlName = btn.getAttribute('data-ctrl');
+        const press = (e) => {
+          if (STATE.mode !== 'EXPLORING') return;
+          e.preventDefault();
+          INPUT[ctrlName] = true;
+          btn.classList.add('active-press');
+        };
+        const release = () => {
+          INPUT[ctrlName] = false;
+          btn.classList.remove('active-press');
+        };
+
+        btn.addEventListener('pointerdown', press);
+        btn.addEventListener('pointerup', release);
+        btn.addEventListener('pointerleave', release);
+        btn.addEventListener('pointercancel', release);
+      });
+
+      // Start Screen Form Submission & Validation
+      const studentForm = document.getElementById('student-form');
+      const inputNama = document.getElementById('input-nama');
+      const inputKelas = document.getElementById('input-kelas');
+      const formError = document.getElementById('form-error');
+      const formErrorText = document.getElementById('form-error-text');
+
+      studentForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nama = inputNama.value.trim();
+        const kelas = inputKelas.value.trim();
+
+        if (!nama && !kelas) {
+          formErrorText.textContent = 'Nama Lengkap dan Kelas wajib diisi sebelum memulai penjelajahan.';
+          formError.classList.remove('hidden');
+          inputNama.focus();
+          return;
+        }
+        if (!nama) {
+          formErrorText.textContent = 'Mohon isi Nama Lengkap terlebih dahulu.';
+          formError.classList.remove('hidden');
+          inputNama.focus();
+          return;
+        }
+        if (!kelas) {
+          formErrorText.textContent = 'Mohon isi Kelas terlebih dahulu.';
+          formError.classList.remove('hidden');
+          inputKelas.focus();
+          return;
+        }
+
+        formError.classList.add('hidden');
+        STATE.studentName = nama;
+        STATE.studentClass = kelas;
+
+        // Blur inputs so keyboard is free later
+        inputNama.blur();
+        inputKelas.blur();
+
+        // Populate personalized Narrative & HUD
+        document.getElementById('narrative-greeting').textContent = `Selamat datang, ${nama}!`;
+        document.getElementById('narrative-body').innerHTML =
+          `Halo <b>${escapeHtml(nama)}</b> dari Kelas <b>${escapeHtml(kelas)}</b>! Kamu kini berada di <b>Balai Agung Nusantara</b>—ruang pamer 3D yang menyimpan 6 jejak gemilang peradaban Hindu-Buddha di Indonesia, mulai dari Kerajaan Kutai hingga Majapahit. Ikuti enam pilar cahaya emas, pelajari kisah sejarahnya tanpa kuis, dan raih <b>Piagam Penjelajah Sejarah Nusantara</b> atas namamu!`;
+
+        document.getElementById('hud-student-name').textContent = nama;
+        document.getElementById('hud-student-class').textContent = `Kelas ${kelas}`;
+        document.getElementById('hud-avatar-initial').textContent = nama.charAt(0).toUpperCase();
+
+        // Transition Start Screen -> Opening Narrative
+        document.getElementById('start-screen').classList.add('hidden');
+        const narModal = document.getElementById('narrative-modal');
+        narModal.classList.remove('hidden');
+        narModal.classList.add('flex');
+        STATE.mode = 'NARRATIVE';
+        playChime('open');
+      });
+
+      // Enter Hall Button from Narrative
+      document.getElementById('btn-enter-hall').addEventListener('click', () => {
+        const narModal = document.getElementById('narrative-modal');
+        narModal.classList.add('hidden');
+        narModal.classList.remove('flex');
+
+        document.getElementById('hud-layer').classList.remove('hidden');
+        STATE.mode = 'EXPLORING';
+        renderMissionPanel();
+        updateInteractButtonUI();
+        playChime('complete');
+      });
+
+      // Mission Panel Collapsible Toggle
+      document.getElementById('btn-toggle-mission').addEventListener('click', () => {
+        STATE.missionCollapsed = !STATE.missionCollapsed;
+        const body = document.getElementById('mission-body');
+        const chev = document.getElementById('mission-chevron');
+        if (STATE.missionCollapsed) {
+          body.classList.add('hidden');
+          chev.style.transform = 'rotate(180deg)';
+        } else {
+          body.classList.remove('hidden');
+          chev.style.transform = 'rotate(0deg)';
+        }
+      });
+
+      // Clear Waypoint Button
+      document.getElementById('btn-clear-waypoint').addEventListener('click', () => {
+        STATE.waypointId = null;
+        document.getElementById('waypoint-banner').classList.add('hidden');
+      });
+
+      // Render Mission Checklist & Progress
+      function renderMissionPanel() {
+        const count = STATE.visitedIds.size;
+        const total = ARTIFACTS_DATA.length;
+        const pct = Math.round((count / total) * 100);
+
+        document.getElementById('mission-count-badge').textContent = `${count}/${total}`;
+        document.getElementById('mission-progress-bar').style.width = `${pct}%`;
+
+        const listEl = document.getElementById('mission-list');
+        listEl.innerHTML = '';
+
+        ARTIFACTS_DATA.forEach((art, idx) => {
+          const visited = STATE.visitedIds.has(art.id);
+          const isWaypoint = STATE.waypointId === art.id;
+          const li = document.createElement('li');
+          li.innerHTML = `
+            <button class="w-full text-left px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 text-xs transition ${
+              visited
+                ? 'bg-emerald-500/15 border border-emerald-400/35 text-emerald-200'
+                : isWaypoint
+                  ? 'bg-sky-500/20 border border-sky-400/50 text-sky-100'
+                  : 'bg-white/5 hover:bg-amber-500/15 border border-transparent text-amber-100/85'
+            }">
+              <span class="truncate font-medium">${idx + 1}. ${art.shortName}</span>
+              <span class="shrink-0 text-[11px] font-bold ${visited ? 'text-emerald-400' : 'text-amber-400'}">
+                ${visited ? '✓' : '○'}
+              </span>
+            </button>
+          `;
+          li.querySelector('button').addEventListener('click', () => {
+            STATE.waypointId = art.id;
+            document.getElementById('waypoint-name').textContent = `${art.shortName} (${art.kingdom})`;
+            document.getElementById('waypoint-banner').classList.remove('hidden');
+            renderMissionPanel();
+          });
+          listEl.appendChild(li);
+        });
+
+        // Certificate button state
+        const certBtn = document.getElementById('btn-open-certificate');
+        const certLabel = document.getElementById('btn-cert-label');
+        if (count >= total) {
+          certBtn.disabled = false;
+          certLabel.textContent = 'Buka Piagam Penjelajah 🏆';
+        } else {
+          certBtn.disabled = true;
+          certLabel.textContent = `Selesaikan ${count}/${total} untuk Piagam`;
+        }
+      }
+
+      // Interact Action Button UI
+      const btnInteract = document.getElementById('btn-interact');
+      const btnInteractText = document.getElementById('btn-interact-text');
+
+      function updateInteractButtonUI() {
+        if (STATE.nearbyArtifactId) {
+          const art = ARTIFACTS_DATA.find(a => a.id === STATE.nearbyArtifactId);
+          btnInteract.disabled = false;
+          btnInteract.className = 'btn-gold action-ready px-4 sm:px-6 py-2.5 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 transition-all';
+          btnInteractText.textContent = `Pelajari: ${art.shortName} [E]`;
+        } else {
+          btnInteract.disabled = true;
+          btnInteract.className = 'px-4 sm:px-6 py-2.5 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 transition-all border border-amber-500/30 bg-stone-950/75 text-amber-200/55 shadow-lg cursor-not-allowed';
+          btnInteractText.textContent = 'Dekati Pilar Cahaya Emas';
+        }
+      }
+
+      btnInteract.addEventListener('click', () => {
+        if (STATE.mode === 'EXPLORING' && STATE.nearbyArtifactId) {
+          openArtifactModal(STATE.nearbyArtifactId);
+        }
+      });
+
+      // =====================================================================
+      // 12. ARTIFACT INTERACTIVE MODAL (NO QUIZ, 3 RICH TABS)
+      // =====================================================================
+      function openArtifactModal(artifactId) {
+        const art = ARTIFACTS_DATA.find(a => a.id === artifactId);
+        if (!art) return;
+
+        resetAllInputs();
+        STATE.mode = 'MODAL';
+        STATE.activeArtifactId = artifactId;
+        STATE.currentTab = 'profil';
+
+        // Header details
+        document.getElementById('modal-kingdom-badge').textContent = art.kingdom;
+        document.getElementById('modal-era-badge').textContent = art.era;
+        document.getElementById('modal-artifact-title').textContent = art.title;
+
+        const isVisited = STATE.visitedIds.has(art.id);
+        const statusBadge = document.getElementById('modal-status-badge');
+        statusBadge.textContent = isVisited ? 'Sudah Dipelajari ✓' : 'Sedang Dipelajari';
+        statusBadge.className = isVisited
+          ? 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 border border-emerald-400/40 text-emerald-300'
+          : 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 border border-amber-400/35 text-amber-200';
+
+        document.getElementById('btn-complete-text').textContent = isVisited
+          ? 'Selesai Dipelajari — Lanjutkan Eksplorasi'
+          : 'Tandai Selesai & Lanjutkan Eksplorasi';
+
+        renderModalTab('profil');
+
+        const modal = document.getElementById('artifact-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        playChime('open');
+      }
+
+      function renderModalTab(tabKey) {
+        STATE.currentTab = tabKey;
+        const art = ARTIFACTS_DATA.find(a => a.id === STATE.activeArtifactId);
+        if (!art) return;
+
+        // Update tab button active states
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const isActive = btn.getAttribute('data-tab') === tabKey;
+          btn.className = isActive
+            ? 'tab-btn px-3.5 py-2 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 border-amber-400 text-amber-300 bg-amber-500/15 transition whitespace-nowrap'
+            : 'tab-btn px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-amber-200/65 hover:text-amber-100 hover:bg-white/5 transition whitespace-nowrap';
+        });
+
+        const contentEl = document.getElementById('modal-tab-content');
+
+        if (tabKey === 'profil') {
+          contentEl.innerHTML = `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="rounded-2xl bg-black/35 border border-amber-500/20 p-3.5">
+                <p class="text-[10px] uppercase tracking-wider text-amber-400 font-bold mb-1">Lokasi Peninggalan</p>
+                <p class="text-xs sm:text-sm text-amber-50 font-medium">${art.location}</p>
+              </div>
+              <div class="rounded-2xl bg-black/35 border border-amber-500/20 p-3.5">
+                <p class="text-[10px] uppercase tracking-wider text-amber-400 font-bold mb-1">Raja / Tokoh Penting</p>
+                <p class="text-xs sm:text-sm text-amber-50 font-medium">${art.figure}</p>
+              </div>
+            </div>
+            <div class="rounded-2xl bg-black/30 border border-amber-500/20 p-4 space-y-3">
+              <h3 class="text-sm font-bold text-amber-300">Ringkasan Sejarah</h3>
+              <p class="text-xs sm:text-sm text-amber-50/90 leading-relaxed">${art.profil.summary}</p>
+              <p class="text-xs sm:text-sm text-amber-100/80 leading-relaxed">${art.profil.details}</p>
+            </div>
+          `;
+        } else if (tabKey === 'fakta') {
+          const itemsHtml = art.fakta.map((f, i) => `
+            <div class="flex items-start gap-3 rounded-2xl bg-black/35 border border-amber-500/20 p-3.5">
+              <div class="w-6 h-6 rounded-lg bg-amber-500/25 border border-amber-400/50 text-amber-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                ${i + 1}
+              </div>
+              <p class="text-xs sm:text-sm text-amber-50/90 leading-relaxed">${f}</p>
+            </div>
+          `).join('');
+          contentEl.innerHTML = `
+            <h3 class="text-sm font-bold text-amber-300">Makna Historis & Fakta Unik</h3>
+            <div class="space-y-2.5">${itemsHtml}</div>
+          `;
+        } else if (tabKey === 'warisan') {
+          contentEl.innerHTML = `
+            <div class="rounded-2xl bg-gradient-to-br from-amber-500/15 to-emerald-500/10 border border-amber-400/35 p-5 space-y-3">
+              <div class="flex items-center gap-2 text-amber-300 font-bold text-sm">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+                Nilai Luhur & Relevansi Masa Kini
+              </div>
+              <p class="text-xs sm:text-sm text-amber-50/95 leading-relaxed">${art.warisan}</p>
+            </div>
+            <p class="text-xs text-amber-200/70 italic">
+              "Mengenal warisan peradaban Nusantara adalah langkah awal menjaga jati diri bangsa."
+            </p>
+          `;
+        }
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          renderModalTab(btn.getAttribute('data-tab'));
+        });
+      });
+
+      function closeArtifactModal() {
+        const modal = document.getElementById('artifact-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        STATE.mode = 'EXPLORING';
+        STATE.activeArtifactId = null;
+      }
+
+      document.getElementById('btn-close-modal').addEventListener('click', closeArtifactModal);
+
+      document.getElementById('btn-complete-artifact').addEventListener('click', () => {
+        const id = STATE.activeArtifactId;
+        const wasNew = id && !STATE.visitedIds.has(id);
+        if (id) {
+          STATE.visitedIds.add(id);
+          if (STATE.waypointId === id) {
+            STATE.waypointId = null;
+            document.getElementById('waypoint-banner').classList.add('hidden');
+          }
+        }
+
+        closeArtifactModal();
+        renderMissionPanel();
+
+        if (STATE.visitedIds.size === ARTIFACTS_DATA.length && !STATE.celebrationShown) {
+          STATE.celebrationShown = true;
+          playChime('celebrate');
+          document.getElementById('celebration-text').textContent =
+            `Luar biasa, ${STATE.studentName} (${STATE.studentClass})! Piagam Penjelajah Sejarah Nusantara atas namamu kini siap dibuka dan dicetak.`;
+          document.getElementById('celebration-toast').classList.remove('hidden');
+        } else if (wasNew) {
+          playChime('complete');
+        }
+      });
+
+      // =====================================================================
+      // 13. PIAGAM PENJELAJAH SEJARAH NUSANTARA & PRINT
+      // =====================================================================
+      function openCertificateModal() {
+        resetAllInputs();
+        STATE.mode = 'CERTIFICATE';
+        document.getElementById('celebration-toast').classList.add('hidden');
+
+        // Fill student identity & Indonesian formatted date
+        document.getElementById('cert-student-name').textContent = STATE.studentName;
+        document.getElementById('cert-student-class').textContent = STATE.studentClass;
+
+        const now = new Date();
+        const formattedDate = now.toLocaleDateString('id-ID', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric'
+        });
+        document.getElementById('cert-date').textContent = formattedDate;
+
+        const modal = document.getElementById('certificate-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        playChime('celebrate');
+      }
+
+      function closeCertificateModal() {
+        const modal = document.getElementById('certificate-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        STATE.mode = 'EXPLORING';
+      }
+
+      document.getElementById('btn-open-certificate').addEventListener('click', () => {
+        if (STATE.visitedIds.size >= ARTIFACTS_DATA.length) {
+          openCertificateModal();
+        }
+      });
+
+      document.getElementById('btn-toast-cert').addEventListener('click', openCertificateModal);
+      document.getElementById('btn-toast-close').addEventListener('click', () => {
+        document.getElementById('celebration-toast').classList.add('hidden');
+      });
+
+      document.getElementById('btn-close-certificate').addEventListener('click', closeCertificateModal);
+
+      document.getElementById('btn-print-certificate').addEventListener('click', () => {
+        window.print();
+      });
+
+      // Escape HTML helper for safe rendering
+      function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, (m) => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        }[m]));
+      }
+
+      // =====================================================================
+      // 14. BOOTSTRAP ON WINDOW LOAD
+      // =====================================================================
+      window.onload = function () {
+        initThreeScene();
+        animate();
+      };
+    })();
+  </script>
+</body>
+</html>
